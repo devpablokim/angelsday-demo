@@ -84,7 +84,7 @@ export function BookingDetailPage() {
 
   const b = booking;
   const step = computeStep(b, today);
-  const url = customerUrl(b.id);
+  const url = customerUrl(b.id, b.eventType);
 
   return (
     <div className="admin-page">

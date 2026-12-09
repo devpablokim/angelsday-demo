@@ -63,7 +63,13 @@ function money(n: number) {
   return `${n.toLocaleString('ko-KR')}원`;
 }
 
+/** 케이터링 행사 메일은 '[엔젤스데이 케이터링]' 으로 시작합니다 */
 export function renderEmail(ruleId: string, b: Booking, baseUrl: string, today = todayKST()): EmailContent {
+  const c = renderEmailBody(ruleId, b, baseUrl, today);
+  return b.eventType === 'catering' ? { ...c, subject: c.subject.replace(/^\[엔젤스데이\]/, '[엔젤스데이 케이터링]') } : c;
+}
+
+function renderEmailBody(ruleId: string, b: Booking, baseUrl: string, today: string): EmailContent {
   const cfg = eventConfig(b.eventType);
   const head = headlinePlain(b.eventType, b.honorees);
   const url = bookingUrl(baseUrl, b);

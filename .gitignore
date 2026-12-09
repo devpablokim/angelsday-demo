@@ -19,3 +19,4 @@ functions/node_modules/
 functions/.secret.local
 *.tsbuildinfo
 dist-lunelle
+dist-catering

@@ -1,7 +1,7 @@
 // 데모 저장소 — Firebase 없이 브라우저 localStorage 에서 전체 흐름이 동작합니다.
 import { publicEntryFromBooking } from '@shared/calendar';
 import { localBotReply } from '@shared/chatFaq';
-import { DEFAULT_CATALOG } from '@shared/catalog';
+import { DEFAULT_CATALOG, withDefaultItems } from '@shared/catalog';
 import { dueEmails, EMAIL_RULES, enabledMap, renderEmail, withEmailLog } from '@shared/emailRules';
 import { normalizeCode } from '@shared/ids';
 import * as ops from '@shared/ops';
@@ -149,7 +149,7 @@ export function createDemoStore(): DataStore {
     listenBookings: (cb) => subscribe(() => clone(state.bookings), cb),
     listenCalendar: (cb) => subscribe(publicCalendar, cb),
     listenAdminCalendar: (cb) => subscribe(() => clone(state.calendar), cb),
-    listenCatalog: (cb) => subscribe(() => clone(state.catalog), cb),
+    listenCatalog: (cb) => subscribe(() => withDefaultItems(clone(state.catalog)), cb),
     listenEmailRules: (cb) => subscribe(() => ({ ...state.emailRules }), cb),
 
     async findBookingByCode(code) {

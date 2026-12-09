@@ -14,8 +14,31 @@ import { NotFoundPage } from './pages/customer/NotFoundPage';
 import { PaymentPage } from './pages/customer/PaymentPage';
 
 const AdminApp = lazy(() => import('./pages/admin/AdminApp'));
+const CateringSite = lazy(() => import('./pages/catering/CateringSite'));
 
-const routes = [
+const adminRoute = {
+  path: '/admin/*',
+  element: (
+    <Suspense fallback={<PageLoading />}>
+      <AdminApp />
+    </Suspense>
+  ),
+};
+
+// 케이터링 고객 사이트 빌드(--mode catering): 소개 · 서비스 · 포트폴리오 · 무료 견적 · 고객 페이지
+const cateringRoutes = [
+  {
+    path: '/*',
+    element: (
+      <Suspense fallback={<PageLoading />}>
+        <CateringSite />
+      </Suspense>
+    ),
+  },
+  adminRoute,
+];
+
+const mainRoutes = [
   {
     element: <CustomerLayout />,
     children: [
@@ -30,15 +53,10 @@ const routes = [
       { path: '*', element: <NotFoundPage /> },
     ],
   },
-  {
-    path: '/admin/*',
-    element: (
-      <Suspense fallback={<PageLoading />}>
-        <AdminApp />
-      </Suspense>
-    ),
-  },
+  adminRoute,
 ];
+
+const routes = import.meta.env.VITE_SITE === 'catering' ? cateringRoutes : mainRoutes;
 
 // 데모 브랜드처럼 하위 경로(예: /demo/)에 배포할 때는 그 경로를 라우터 기준으로 씁니다
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined;

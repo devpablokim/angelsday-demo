@@ -317,7 +317,7 @@ export function InquiryDonePage() {
   const toast = useToast();
   if (b === undefined) return <PageLoading />;
   if (!b) return <p className="container section">접수 내역을 찾을 수 없어요.</p>;
-  const url = customerUrl(b.id);
+  const url = customerUrl(b.id, b.eventType);
   return (
     <section className="section done">
       <div className="container container--narrow">

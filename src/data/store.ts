@@ -63,10 +63,17 @@ export const ENV = {
   designSystemUrl: (import.meta.env.VITE_DESIGN_SYSTEM_URL as string | undefined) || undefined,
   /** 데모 모드에서 방문자 본인에게 실제 안내 메일을 요청하는 Firestore REST 주소 (루넬 데모 빌드만 — .env.lunelle) */
   demoMailUrl: (import.meta.env.VITE_DEMO_MAIL_URL as string | undefined) || undefined,
+  /** 어떤 사이트로 빌드했는지 — main: angelsday(베뉴·관리자), catering: angelsday-catering(케이터링 고객 사이트) */
+  site: (import.meta.env.VITE_SITE as 'main' | 'catering' | undefined) ?? 'main',
+  /** 케이터링 고객 사이트 주소 — 실데이터(firebase) 빌드에서 케이터링 고객 링크를 이 주소로 보냅니다 */
+  cateringBaseUrl: (import.meta.env.VITE_CATERING_BASE_URL as string | undefined) || undefined,
+  /** 베뉴 사이트 주소 (케이터링 사이트의 '엔젤스데이 파티하우스' 링크) */
+  mainBaseUrl: (import.meta.env.VITE_MAIN_BASE_URL as string | undefined) || 'https://angelsday.web.app',
 };
 
-/** 고객 관리 페이지 절대 URL */
-export function customerUrl(id: string): string {
+/** 고객 관리 페이지 절대 URL — 케이터링 행사는 케이터링 사이트의 고객 페이지로 (주소가 설정된 경우) */
+export function customerUrl(id: string, eventType?: string): string {
   if (ENV.hashRouter) return `${location.origin}${location.pathname}#/my/${id}`;
+  if (eventType === 'catering' && ENV.site !== 'catering' && ENV.cateringBaseUrl) return `${ENV.cateringBaseUrl.replace(/\/$/, '')}/my/${id}`;
   return `${ENV.publicBaseUrl.replace(/\/$/, '')}/my/${id}`;
 }

@@ -1,5 +1,5 @@
 // Firebase 저장소 — Firestore(실시간) · Auth(관리자) · Cloud Functions(결제·챗봇·메일) · Storage(사진)
-import { DEFAULT_CATALOG } from '@shared/catalog';
+import { DEFAULT_CATALOG, withDefaultItems } from '@shared/catalog';
 import { localBotReply } from '@shared/chatFaq';
 import { enabledMap } from '@shared/emailRules';
 import { normalizeCode } from '@shared/ids';
@@ -48,7 +48,7 @@ export function createFirebaseStore(): DataStore {
       return onSnapshot(query(collection(db, 'calendar'), where('source', '==', 'manual')), (s) => cb(s.docs.map((d) => ({ ...(d.data() as CalendarEntry), id: d.id }))));
     },
     listenCatalog(cb) {
-      return onSnapshot(doc(db, 'settings', 'catalog'), (s) => cb(s.exists() ? (s.data() as Catalog) : DEFAULT_CATALOG));
+      return onSnapshot(doc(db, 'settings', 'catalog'), (s) => cb(s.exists() ? withDefaultItems(s.data() as Catalog) : DEFAULT_CATALOG));
     },
     listenEmailRules(cb) {
       return onSnapshot(doc(db, 'settings', 'emailRules'), (s) => cb(enabledMap(s.exists() ? (s.data().enabled as Record<string, boolean>) : undefined)));

@@ -4,7 +4,7 @@ import { dueEmails, EMAIL_RULES, emailHtml, enabledMap, renderEmail, withEmailLo
 import { log } from '../../shared/ops';
 import type { Booking, EmailLog } from '../../shared/types';
 import { logger } from 'firebase-functions';
-import { baseUrl, db } from './app';
+import { baseUrlFor, db } from './app';
 
 export async function loadEnabledRules(): Promise<Record<string, boolean>> {
   const snap = await db.doc('settings/emailRules').get();
@@ -53,7 +53,7 @@ export async function sendDueForBooking(bookingId: string, enabled: Record<strin
         if (prev && !next.emails.some((e) => e.ruleId === prev.ruleId && e.status === 'sent')) next = { ...next, emails: [...next.emails, prev] };
         return;
       }
-      const content = renderEmail(p.rule.id, next, baseUrl());
+      const content = renderEmail(p.rule.id, next, baseUrlFor(next));
       next = withEmailLog(next, p, content.subject);
       const logEntry = next.emails[next.emails.length - 1];
       tx.create(db.collection('mail').doc(), mailDoc(next, p.rule.id, content));
@@ -74,7 +74,7 @@ export async function sendRuleNow(bookingId: string, ruleId: string): Promise<vo
     const b = { ...(snap.data() as Booking), id: snap.id };
     const rule = EMAIL_RULES.find((r) => r.id === ruleId);
     if (!rule) throw new Error(`알 수 없는 메일 규칙: ${ruleId}`);
-    const content = renderEmail(ruleId, b, baseUrl());
+    const content = renderEmail(ruleId, b, baseUrlFor(b));
     let next = withEmailLog(b, { rule, status: 'due', scheduledFor: new Date().toISOString() }, content.subject);
     next = log(next, 'admin', 'email', `메일 수동 발송: ${content.subject}`, true);
     tx.create(db.collection('mail').doc(), mailDoc(next, ruleId, content));

@@ -6,10 +6,10 @@ import { calcQuote, expectedRevenue, paidAmount } from '@shared/quote';
 import { computeStep, depositPaid, nextAction, STEPS, subState, type SubState } from '@shared/steps';
 import type { Booking, HallId, PaymentMethod } from '@shared/types';
 import { HALLS } from '@shared/venue';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../../../components/Icon';
 import { Counter, Sheet } from '../../../components/ui';
-import { useCatalog, useToday } from '../../../data/hooks';
+import { useBookings, useCatalog, useToday } from '../../../data/hooks';
 import { useSaveBooking } from '../adminUtils';
 import { CancelContractSheet, RestoreContractSheet } from './ContractCancel';
 
@@ -40,6 +40,13 @@ export function OverviewTab({ booking: b }: { booking: Booking }) {
   const paid = paidAmount(b);
 
   const [form, setForm] = useState(() => toForm(b));
+  // 다른 예약에 지정된 담당자 목록 — 이름을 고르면 연락처도 채워집니다
+  const all = useBookings();
+  const managers = useMemo(() => {
+    const m = new Map<string, { name: string; phone: string }>();
+    for (const x of all ?? []) if (x.manager?.name && !m.has(x.manager.name)) m.set(x.manager.name, x.manager);
+    return [...m.values()];
+  }, [all]);
   useEffect(() => setForm(toForm(b)), [b]);
   const dirty = JSON.stringify(form) !== JSON.stringify(toForm(b));
 
@@ -223,8 +230,23 @@ export function OverviewTab({ booking: b }: { booking: Booking }) {
             <input className="input" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
           </label>
           <label className="field">
-            <span className="field__label">담당 플래너</span>
-            <input className="input" value={form.managerName} onChange={(e) => setForm({ ...form, managerName: e.target.value })} placeholder="김지은 플래너" />
+            <span className="field__label">담당 플래너{!b.manager?.name && <span className="badge badge--warning" style={{ marginLeft: 6 }}>미지정</span>}</span>
+            <input
+              className="input"
+              list="manager-names"
+              value={form.managerName}
+              onChange={(e) => {
+                const name = e.target.value;
+                const known = managers.find((m) => m.name === name);
+                setForm({ ...form, managerName: name, managerPhone: known && !form.managerPhone ? known.phone : form.managerPhone });
+              }}
+              placeholder="김지은 플래너"
+            />
+            <datalist id="manager-names">
+              {managers.map((m) => (
+                <option key={m.name} value={m.name} />
+              ))}
+            </datalist>
           </label>
           <label className="field">
             <span className="field__label">플래너 연락처</span>

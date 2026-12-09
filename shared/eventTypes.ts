@@ -543,10 +543,49 @@ export const EVENT_TYPES: Record<EventType, EventTypeConfig> = {
     ],
     sections: [
       {
-        id: 'place',
-        title: '장소와 인원',
+        id: 'menu',
+        title: '서비스 선택',
         fields: [
-          { key: 'location', label: '행사 장소 (주소)', kind: 'text', required: true },
+          {
+            key: 'serviceType',
+            label: '케이터링 구성',
+            kind: 'radio',
+            layout: 'cards',
+            required: true,
+            options: [
+              { value: 'coffee', label: '커피 브레이크 · 다과', desc: '세미나 · 포럼 · 워크숍 — 드립 커피와 수제 디저트', catalogKey: 'cat_coffee' },
+              { value: 'finger', label: '핑거푸드 케이터링', desc: '카나페 · 샌드위치 · 디저트 · 음료 스탠딩 리셉션', catalogKey: 'cat_finger' },
+              { value: 'vip', label: 'VIP 리셉션', desc: '프리미엄 핑거푸드 · 와인 페어링 · 의전 연출', catalogKey: 'cat_vip' },
+              { value: 'korean', label: '한식 케이터링 · 전통 다과', desc: '공식 · 전통 행사와 외국인 VIP 행사', catalogKey: 'cat_korean' },
+              { value: 'full', label: '출장 풀 뷔페 (셰프 동행)', desc: '기업 · 대형 행사 식사형 뷔페 · 운영 인력 포함', catalogKey: 'cat_full_buffet' },
+              { value: 'lunchbox', label: '프리미엄 단체 도시락', desc: '회의 · 촬영 · 외부 행사 — 납품형, 예산별 구성', catalogKey: 'cat_lunchbox' },
+              { value: 'homeparty', label: '홈파티 박스', desc: '4인 기준 플래터 세트 · 배송', catalogKey: 'cat_homeparty' },
+            ],
+          },
+          allergy,
+        ],
+      },
+      {
+        id: 'place',
+        title: '시간 · 장소 · 인원',
+        fields: [
+          adults('예상 인원'),
+          { key: 'endTime', label: '행사 종료 시각', kind: 'time', defaultValue: '15:00', hint: '기본 운영은 3시간이에요. 넘으면 시간당 추가 비용이 있어요.' },
+          {
+            key: 'region',
+            label: '행사 지역',
+            kind: 'radio',
+            layout: 'chips',
+            required: true,
+            defaultValue: 'metro',
+            options: [
+              { value: 'metro', label: '서울 · 경기 (편도 1시간 이내)' },
+              { value: 'far1', label: '편도 1 ~ 1.5시간', catalogKey: 'cat_far1' },
+              { value: 'far2', label: '편도 1.5시간 이상', catalogKey: 'cat_far2' },
+              { value: 'province', label: '지방 (상담 필요)' },
+            ],
+          },
+          { key: 'location', label: '행사 장소 (주소 · 층수)', kind: 'text', required: true },
           {
             key: 'venueType',
             label: '장소 유형',
@@ -555,13 +594,13 @@ export const EVENT_TYPES: Record<EventType, EventTypeConfig> = {
             required: true,
             options: [
               { value: 'office', label: '사무실 · 기업' },
-              { value: 'institution', label: '교회 · 학교 · 기관' },
+              { value: 'institution', label: '공공기관 · 학교 · 교회' },
+              { value: 'hall', label: '컨벤션 · 행사장' },
               { value: 'outdoor', label: '야외 · 캠핑장' },
               { value: 'home', label: '자택 홈파티' },
               { value: 'etc', label: '기타' },
             ],
           },
-          adults('예상 인원'),
           {
             key: 'elevator',
             label: '반입 동선',
@@ -571,7 +610,7 @@ export const EVENT_TYPES: Record<EventType, EventTypeConfig> = {
             options: [
               { value: 'elevator', label: '엘리베이터 있음' },
               { value: 'ground', label: '1층 · 지상' },
-              { value: 'stairs', label: '계단 반입 필요' },
+              { value: 'stairs', label: '계단으로 옮겨야 해요', catalogKey: 'cat_stairs' },
             ],
           },
           { key: 'parking', label: '행사장 앞 차량 진입 · 정차 가능', kind: 'toggle', defaultValue: true },
@@ -579,33 +618,14 @@ export const EVENT_TYPES: Record<EventType, EventTypeConfig> = {
         ],
       },
       {
-        id: 'menu',
-        title: '서비스 형태',
-        fields: [
-          {
-            key: 'serviceType',
-            label: '케이터링 구성',
-            kind: 'radio',
-            layout: 'cards',
-            required: true,
-            options: [
-              { value: 'full', label: '풀 뷔페 (셰프 동행)', desc: '현장 즉석 조리 · 뷔페 라인 세팅 · 운영 인력', catalogKey: 'cat_full_buffet' },
-              { value: 'finger', label: '핑거푸드 케이터링', desc: '카나페 · 샌드위치 · 디저트 · 음료 스탠딩', catalogKey: 'cat_finger' },
-              { value: 'lunchbox', label: '프리미엄 도시락', desc: '세미나 · 행사용 개별 도시락', catalogKey: 'cat_lunchbox' },
-              { value: 'homeparty', label: '홈파티 박스', desc: '4인 기준 플래터 세트 · 배송', catalogKey: 'cat_homeparty' },
-            ],
-          },
-          drinks,
-          allergy,
-        ],
-      },
-      {
         id: 'equipment',
-        title: '장비 · 인력',
+        title: '운영 · 장비',
         fields: [
-          { key: 'tables', label: '테이블 · 의자 대여', kind: 'toggle', catalogKey: 'eq_tables' },
+          { key: 'servers', label: '서빙 인력', kind: 'counter', catalogKey: 'staff_server', min: 0, max: 30, suffix: '명', hint: '행사 인원 30명당 1명을 권해 드려요.' },
+          { key: 'buffetTables', label: '케이터링 테이블', kind: 'counter', catalogKey: 'cat_table', min: 0, max: 20, suffix: '개', hint: '음식을 놓을 테이블이 행사장에 없으면 골라 주세요.' },
+          { key: 'cleaning', label: '행사 후 정리 · 클리닝', kind: 'toggle', catalogKey: 'cat_cleaning' },
+          { key: 'tables', label: '하객 테이블 · 의자 대여', kind: 'toggle', catalogKey: 'eq_tables' },
           { key: 'tents', label: '야외 텐트', kind: 'counter', catalogKey: 'eq_tent', min: 0, max: 20, suffix: '동' },
-          { key: 'servers', label: '서빙 인력 추가', kind: 'counter', catalogKey: 'staff_server', min: 0, max: 30, suffix: '명', hint: '풀 뷔페에는 기본 운영 인력이 포함돼요.' },
         ],
       },
       taxSection,

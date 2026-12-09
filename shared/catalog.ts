@@ -58,12 +58,23 @@ export const DEFAULT_ITEMS: CatalogItem[] = [
   // 답례
   { key: 'gift_ricecake', category: '답례품', label: '답례 떡 세트', price: 6000, unit: '개', peoplePerUnit: 1 },
   { key: 'gift_cookie', category: '답례품', label: '수제 쿠키 박스', price: 9000, unit: '개', peoplePerUnit: 1 },
-  // 케이터링
-  { key: 'cat_full_buffet', category: '케이터링', label: '출장 풀 뷔페 (셰프 동행)', price: 45000, unit: '인', peoplePerUnit: 1, basis: 'adults' },
-  { key: 'cat_finger', category: '케이터링', label: '핑거푸드 케이터링', price: 28000, unit: '인', peoplePerUnit: 1, basis: 'adults' },
-  { key: 'cat_lunchbox', category: '케이터링', label: '프리미엄 도시락', price: 18000, unit: '개', peoplePerUnit: 1, basis: 'adults' },
+  // 케이터링 — 무료 견적(angelsday-catering)과 관리자 자동 견적이 같은 항목·단가를 씁니다
+  { key: 'cat_coffee', category: '케이터링', label: '커피 브레이크 · 다과', price: 15000, unit: '인', peoplePerUnit: 1, basis: 'adults', desc: '드립 커피 · 티 · 주스 · 수제 디저트 · 제철 과일' },
+  { key: 'cat_finger', category: '케이터링', label: '핑거푸드 케이터링', price: 28000, unit: '인', peoplePerUnit: 1, basis: 'adults', desc: '카나페 · 샌드위치 · 디저트 · 음료 스탠딩 구성' },
+  { key: 'cat_vip', category: '케이터링', label: 'VIP 리셉션', price: 45000, unit: '인', peoplePerUnit: 1, basis: 'adults', desc: '프리미엄 핑거푸드 · 와인 페어링 · 의전 연출' },
+  { key: 'cat_korean', category: '케이터링', label: '한식 케이터링 · 전통 다과', price: 38000, unit: '인', peoplePerUnit: 1, basis: 'adults', desc: '한식 뷔페 · 전통 다과 · 외국인 VIP 행사' },
+  { key: 'cat_full_buffet', category: '케이터링', label: '출장 풀 뷔페 (셰프 동행)', price: 45000, unit: '인', peoplePerUnit: 1, basis: 'adults', desc: '현장 조리 · 뷔페 라인 세팅 · 운영 인력' },
+  { key: 'cat_lunchbox', category: '케이터링', label: '프리미엄 단체 도시락', price: 18000, unit: '개', peoplePerUnit: 1, basis: 'adults', desc: '회의 · 촬영 · 외부 행사 · 예산별 구성' },
   { key: 'cat_homeparty', category: '케이터링', label: '홈파티 박스 (4인 세트)', price: 160000, unit: '세트', peoplePerUnit: 4, basis: 'adults' },
-  { key: 'cat_delivery', category: '케이터링', label: '출장 · 운반 · 세팅비', price: 200000, unit: '식' },
+  { key: 'cat_delivery', category: '케이터링', label: '출장 · 운반 · 세팅 · 철수', price: 200000, unit: '식' },
+  { key: 'cat_box_delivery', category: '케이터링', label: '도시락 배송', price: 30000, unit: '식' },
+  { key: 'cat_overtime', category: '케이터링', label: '운영 시간 추가 (기본 3시간 초과)', price: 100000, unit: '시간' },
+  { key: 'cat_night', category: '케이터링', label: '야간 운영 (밤 9시 ~ 아침 9시)', price: 100000, unit: '시간' },
+  { key: 'cat_far1', category: '케이터링', label: '원거리 출장 (편도 1 ~ 1.5시간)', price: 100000, unit: '식' },
+  { key: 'cat_far2', category: '케이터링', label: '원거리 출장 (편도 1.5시간 이상)', price: 200000, unit: '식' },
+  { key: 'cat_table', category: '케이터링', label: '케이터링 테이블 (린넨 · 장식 포함)', price: 50000, unit: '개' },
+  { key: 'cat_cleaning', category: '케이터링', label: '행사 후 정리 · 클리닝', price: 200000, unit: '식' },
+  { key: 'cat_stairs', category: '케이터링', label: '계단 운반비', price: 200000, unit: '식' },
   { key: 'eq_tables', category: '장비', label: '테이블 · 의자 대여 (10인 기준)', price: 60000, unit: '세트', peoplePerUnit: 10, basis: 'adults' },
   { key: 'eq_tent', category: '장비', label: '야외 텐트', price: 180000, unit: '동' },
   { key: 'staff_server', category: '인력', label: '서빙 인력 추가', price: 180000, unit: '명' },
@@ -83,6 +94,13 @@ export const DEFAULT_CATALOG: Catalog = {
   quoteValidDays: 7,
   updatedAt: '2026-10-01T00:00:00.000Z',
 };
+
+/** 저장된 가격표에 새로 생긴 기본 항목을 더합니다 (이미 있는 항목·단가는 그대로) */
+export function withDefaultItems(c: Catalog): Catalog {
+  const have = new Set(c.items.map((i) => i.key));
+  const missing = DEFAULT_ITEMS.filter((i) => !have.has(i.key));
+  return missing.length ? { ...c, items: [...c.items, ...missing] } : c;
+}
 
 export function itemByKey(c: Catalog, key: string): CatalogItem | undefined {
   return c.items.find((i) => i.key === key);

@@ -79,10 +79,10 @@ export function PreviewPage() {
                         )}
                       </div>
                       <div className="preview-item__actions">
-                        <a className="btn btn--primary btn--sm" href={customerUrl(b.id)} target="_blank" rel="noreferrer">
+                        <a className="btn btn--primary btn--sm" href={customerUrl(b.id, b.eventType)} target="_blank" rel="noreferrer">
                           <Icon name="external" size={15} /> 고객 화면 열기
                         </a>
-                        <button className="btn btn--secondary btn--sm" onClick={() => copy(customerUrl(b.id), '고객 링크')}>
+                        <button className="btn btn--secondary btn--sm" onClick={() => copy(customerUrl(b.id, b.eventType), '고객 링크')}>
                           링크 복사
                         </button>
                       </div>

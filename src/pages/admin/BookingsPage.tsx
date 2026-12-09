@@ -32,6 +32,22 @@ export function StepMini({ step, cancelled, days }: { step: StepNo; cancelled?: 
   );
 }
 
+/** 케이터링 사이트 무료 견적으로 들어온 신청인지 */
+export function fromEstimate(b: Booking): boolean {
+  return (b.inquiryMemo ?? '').startsWith('[무료 견적');
+}
+
+/** 목록의 담당자 · 접수 경로 표시 — 담당자가 없으면 눈에 띄게 */
+function OwnerTags({ booking: b }: { booking: Booking }) {
+  if (b.cancelledAt) return null;
+  return (
+    <span className="row gap-4 wrap owner-tags">
+      {fromEstimate(b) && <span className="badge badge--gold">무료 견적</span>}
+      {b.manager?.name ? <span className="badge badge--outline">담당 {b.manager.name}</span> : <span className="badge badge--warning">담당자 미지정</span>}
+    </span>
+  );
+}
+
 type StepFilter = 'all' | StepNo | 'cancelled';
 
 export function BookingsPage() {
@@ -163,6 +179,7 @@ export function BookingsPage() {
                             </span>
                           )}
                         </span>
+                        <OwnerTags booking={b} />
                       </Link>
                     </td>
                     <td>
@@ -207,6 +224,7 @@ export function BookingsPage() {
                     <StepMini step={s} cancelled={!!b.cancelledAt} days={b.cancelledAt ? undefined : daysInStep(b, today)} />
                   </div>
                   <div className="title-sm mt-8">{honoreeLabel(b.eventType, b.honorees)}</div>
+                  <OwnerTags booking={b} />
                   <div className="caption">
                     {formatDate(b.date)} {b.time} · {b.eventType === 'catering' ? '출장' : hallName(b.hallId)} · {b.guests}명
                   </div>

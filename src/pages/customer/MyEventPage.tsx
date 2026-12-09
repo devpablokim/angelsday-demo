@@ -196,7 +196,7 @@ function BookingInfo({ booking: b }: { booking: Booking }) {
           </>
         )}
       </dl>
-      <button className="btn btn--secondary btn--sm btn--block mt-16" onClick={async () => toast((await copyText(customerUrl(b.id))) ? '내 행사 페이지 링크를 복사했어요' : '복사하지 못했어요')}>
+      <button className="btn btn--secondary btn--sm btn--block mt-16" onClick={async () => toast((await copyText(customerUrl(b.id, b.eventType))) ? '내 행사 페이지 링크를 복사했어요' : '복사하지 못했어요')}>
         <Icon name="copy" size={16} /> 이 페이지 링크 복사
       </button>
     </section>

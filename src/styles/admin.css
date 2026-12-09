@@ -392,3 +392,4 @@ label.btn { cursor: pointer; }
 .unit-tag--catering { background: var(--color-ink); color: var(--color-on-ink); }
 .admin-top__unit { padding: 0 var(--gutter) 10px; }
 .admin-top__unit .unit-switch__btn { flex-direction: row; justify-content: center; gap: 6px; padding: 7px 6px; }
+.owner-tags { margin-top: 4px; }

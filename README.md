@@ -273,6 +273,20 @@ Functions 는 `mail` 컬렉션에 메일 문서를 쓰고, `deliverMail` 함수�
 - **견적서 PDF**: 항상 A4 한 장입니다. 분류를 표 왼쪽 열로 옮겨 줄 수를 줄였고, 그래도 길면 비율 그대로 줄여 금액 부분이 잘리거나 다음 장으로 넘어가지 않습니다(`src/lib/pdf.ts` `pagesToPdf`).
 - 데모 브랜드 빌드(`--mode lunelle`)는 계좌·주소·이름을 치환표로 바꾸고, 엑셀 양식 속 로고 그림도 `src/brand/lunelle/contracts/` 그림으로 바꿔 내보냅니다.
 
+## 🍽 엔젤스데이 케이터링 사이트 (angelsday-catering.web.app)
+
+케이터링 고객용 사이트를 같은 코드에서 따로 빌드합니다 — `npm run build:catering` → `dist-catering/`, 배포 `npm run deploy:catering` (`hosting.catering.json`).
+
+- **페이지**: 홈 · 엔젤스데이 소개 · 케이터링 서비스 · 포트폴리오 · **무료 견적** · 견적 · 예약 조회 · 고객 전용 페이지(`/my/:id`).
+  로고는 엔젤스데이 로고에 `CATERING` 표기를 붙여 씁니다. 내용과 사진은 www.angelsdaycatering.com 에서 옮겼습니다(`src/content/catering.ts`).
+- **고객사 로고**: `public/catering/clients/*.png` — 원본의 흰 배경을 지운 투명 PNG, `clients/white/*.png` 는 어두운 배경용 흰색.
+- **무료 견적**: 케이터링 구성 · 인원 · 날짜와 시간 · 지역 · 반입 동선 · 서빙 인력 · 케이터링 테이블 · 정리를 고르면 예상 금액이 바로 계산됩니다.
+  단가는 관리자 › 가격표(케이터링)에서 고치며, 계산은 관리자 견적의 ‘필요사항으로 자동 작성’과 같은 함수(`buildQuoteLines`)라 금액이 같습니다.
+  기본 운영 3시간을 넘는 시간과 밤 9시 ~ 아침 9시에 걸리는 운영 · 철수 시간은 시간당 추가(`cateringHours`).
+- **신청하면**: 케이터링 예약이 만들어지고 고른 내용이 필요사항으로 제출됩니다. 관리자 › 고객 관리 › **케이터링** 탭에 ‘무료 견적’ · ‘담당자 미지정’ 표시로 들어오고,
+  담당자 지정(개요 탭) → 견적서 발송 → 결제 · 계약 · 준비 흐름은 베뉴와 같습니다. 고객 링크와 메일 링크는 케이터링 사이트의 고객 페이지로 갑니다(`VITE_CATERING_BASE_URL`, 함수 `CATERING_BASE_URL`).
+- **실데이터**: 두 사이트가 같은 데이터를 보려면 둘 다 firebase 모드로 빌드해야 합니다(`.env.catering` 의 `VITE_DATA_MODE`). 데모 모드는 브라우저마다 따로 저장돼요.
+
 ## 🔐 Firebase 비공개 키(JSON)는 어디에?
 
 **`.secrets/firebase-service-account.json`** 에 두세요. 이 폴더는 git 에서 제외되어 커밋되지 않습니다.

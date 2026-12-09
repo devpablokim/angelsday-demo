@@ -25,3 +25,18 @@ export function baseUrl(): string {
   if (v) return v.replace(/\/$/, '');
   return `https://${process.env.GCLOUD_PROJECT ?? 'localhost'}.web.app`;
 }
+
+/** 케이터링 고객 사이트 주소 — 케이터링 행사 메일의 “내 견적 페이지” 링크는 이 주소로 */
+export const CATERING_BASE_URL = defineString('CATERING_BASE_URL', {
+  default: 'https://angelsday-catering.web.app',
+  description: '케이터링 고객 사이트 주소 (예: https://angelsday-catering.web.app)',
+});
+
+/** 행사 종류에 맞는 고객 페이지 기준 주소 */
+export function baseUrlFor(b: { eventType?: string }): string {
+  if (b.eventType === 'catering') {
+    const v = CATERING_BASE_URL.value();
+    if (v) return v.replace(/\/$/, '');
+  }
+  return baseUrl();
+}

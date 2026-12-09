@@ -171,12 +171,36 @@ function whiteLabel(brand: Brand | null): Plugin {
   };
 }
 
+/** 케이터링 사이트 빌드(`--mode catering`)의 페이지 제목 · 설명 */
+function cateringHtml(mode: string): Plugin {
+  let outDir = '';
+  return {
+    name: 'angelsday-catering-html',
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir);
+    },
+    // 케이터링 전용 사진 · 고객사 로고(public/catering)는 케이터링 빌드에만 싣습니다
+    closeBundle() {
+      if (mode !== 'catering' && outDir) rmSync(join(outDir, 'catering'), { recursive: true, force: true });
+    },
+    transformIndexHtml(html) {
+      if (mode !== 'catering') return html;
+      const desc = '엔젤스데이 케이터링 — 기업행사 · VIP 리셉션 · 핑거푸드 · 커피브레이크 · 한식 · 단체 도시락. 13년 8,000건의 노하우, 무료 견적을 바로 받아 보세요.';
+      return html
+        .replace(/<title>.*?<\/title>/, '<title>엔젤스데이 케이터링 · ANGELSDAY CATERING</title>')
+        .replace(/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${desc}" />`)
+        .replace(/<meta property="og:title" content="[^"]*" \/>/, '<meta property="og:title" content="엔젤스데이 케이터링 ANGELSDAY CATERING" />')
+        .replace(/<meta property="og:description" content="[^"]*" \/>/, '<meta property="og:description" content="13년의 미식과 8,000건의 노하우, 실패 없는 행사를 설계합니다" />');
+    },
+  };
+}
+
 // `--mode preview` builds a static, hash-routed bundle with relative asset paths
 // so it can be opened from any static host (artifact preview, file server).
 export default defineConfig(({ mode }) => {
   const brand = loadBrand(mode);
   return {
-  plugins: [whiteLabel(brand), react(), designSystemPage(brand)],
+  plugins: [whiteLabel(brand), react(), designSystemPage(brand), cateringHtml(mode)],
   base: brand ? brand.base : mode === 'preview' ? './' : '/',
   resolve: {
     alias: {
@@ -185,7 +209,7 @@ export default defineConfig(({ mode }) => {
     },
   },
   build: {
-    outDir: brand ? `dist-${brand.id}${brand.base}` : mode === 'preview' ? 'dist-preview' : 'dist',
+    outDir: brand ? `dist-${brand.id}${brand.base}` : mode === 'preview' ? 'dist-preview' : mode === 'catering' ? 'dist-catering' : 'dist',
     emptyOutDir: true,
     chunkSizeWarningLimit: 1200,
   },

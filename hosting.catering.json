@@ -1,0 +1,23 @@
+{
+  "site": "angelsday-catering",
+  "public": "dist-catering",
+  "headers": [
+    {
+      "source": "/assets/**",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/catering/**",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
+    },
+    {
+      "source": "**/*.html",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    }
+  ],
+  "redirects": [
+    { "regex": "^/admin(/.*)?$", "destination": "https://angelsday.web.app/admin", "type": 302 },
+    { "regex": "^/inquiry/?$", "destination": "/estimate", "type": 301 }
+  ],
+  "rewrites": [{ "source": "**", "destination": "/index.html" }]
+}
