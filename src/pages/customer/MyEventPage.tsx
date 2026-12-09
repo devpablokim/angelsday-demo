@@ -3,7 +3,7 @@ import { EVENT_TYPES } from '@shared/eventTypes';
 import * as ops from '@shared/ops';
 import { balancePaid, computeStep, nextAction, STEPS } from '@shared/steps';
 import type { Booking, StepNo } from '@shared/types';
-import { hallName, VENUE } from '@shared/venue';
+import { hallName } from '@shared/venue';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { ChatBot, openChat } from '../../components/ChatBot';
@@ -16,6 +16,7 @@ import { StepEventDay, StepPaid, StepPhotos, StepPrep } from './steps/StepAfter'
 import { ContractCard } from './ContractCard';
 import { StepQuote } from './steps/StepQuote';
 import { RequirementsSummary, StepRequirementsForm } from './steps/StepRequirements';
+import { contactPhone } from '../../data/store';
 
 export function MyEventPage() {
   const { id } = useParams();
@@ -46,7 +47,7 @@ export function MyEventPage() {
             <span className="callout__icon">!</span>
             <div>
               <div className="title-sm">취소된 예약이에요</div>
-              <p className="body-sm">궁금한 점은 {VENUE.phone}로 연락 주세요.</p>
+              <p className="body-sm">궁금한 점은 {contactPhone(b.eventType)}로 연락 주세요.</p>
             </div>
           </div>
         ) : (
@@ -70,7 +71,7 @@ export function MyEventPage() {
             <BookingInfo booking={b} />
             <Records booking={b} />
             <Emails booking={b} />
-            <HelpCard />
+            <HelpCard eventType={b.eventType} />
           </aside>
         </div>
       </div>
@@ -252,7 +253,7 @@ function Emails({ booking: b }: { booking: Booking }) {
   );
 }
 
-function HelpCard() {
+function HelpCard({ eventType }: { eventType?: string }) {
   return (
     <section className="card card--ink help-card">
       <h3 className="title-sm">도움이 필요하세요?</h3>
@@ -262,7 +263,7 @@ function HelpCard() {
           <Icon name="chat" size={18} /> 챗봇 상담
         </button>
         <div className="row gap-8">
-          <a className="btn btn--on-ink grow" href={`tel:${VENUE.phone}`}>
+          <a className="btn btn--on-ink grow" href={`tel:${contactPhone(eventType)}`}>
             <Icon name="phone" size={16} /> 전화
           </a>
           <a className="btn btn--on-ink grow" href={ENV.kakaoUrl} target="_blank" rel="noreferrer">
@@ -280,7 +281,7 @@ function MissingBooking() {
       <div className="container container--narrow done__card">
         <span className="overline">NOT FOUND</span>
         <h1 className="display-md mt-8">행사 페이지를 찾을 수 없어요</h1>
-        <p className="body-md text-muted mt-12">링크가 정확한지 확인해 주세요. 링크를 잃어버리셨다면 {VENUE.phone}로 연락 주시면 다시 보내드릴게요.</p>
+        <p className="body-md text-muted mt-12">링크가 정확한지 확인해 주세요. 링크를 잃어버리셨다면 {contactPhone()}로 연락 주시면 다시 보내드릴게요.</p>
         <div className="row gap-8 mt-24 wrap">
           <Link to="/my" className="btn btn--primary">
             내 행사 찾기

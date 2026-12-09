@@ -13,6 +13,7 @@ import { useStore } from '../../../data/hooks';
 import { ENV } from '../../../data/store';
 import { ReceiptPdfButton } from '../../../components/ReceiptDocument';
 import { QuotePdfButton } from './StepQuote';
+import { contactPhone } from '../../../data/store';
 
 function dueLabel(due: string, today: string) {
   const n = diffDays(today, due);
@@ -287,8 +288,8 @@ export function StepEventDay({ booking: b }: { booking: Booking }) {
         <section className="card">
           <h3 className="title-md">담당 매니저</h3>
           <p className="body-sm mt-8 text-ink">{b.manager?.name ?? '엔젤스데이 현장 매니저'}</p>
-          <a className="btn btn--primary btn--sm mt-12" href={`tel:${b.manager?.phone ?? VENUE.phone}`}>
-            <Icon name="phone" size={16} /> {b.manager?.phone ?? VENUE.phone}
+          <a className="btn btn--primary btn--sm mt-12" href={`tel:${b.manager?.phone ?? contactPhone(b.eventType)}`}>
+            <Icon name="phone" size={16} /> {b.manager?.phone ?? contactPhone(b.eventType)}
           </a>
         </section>
       </div>

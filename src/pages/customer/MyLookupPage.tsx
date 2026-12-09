@@ -1,9 +1,9 @@
-import { VENUE } from '@shared/venue';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { Logo } from '../../brand/Logo';
 import { Icon } from '../../components/Icon';
 import { useStore } from '../../data/hooks';
+import { contactPhone } from '../../data/store';
 
 /** 예약 비밀번호(또는 링크)로 내 행사 페이지 열기 */
 export function MyLookupPage() {
@@ -63,7 +63,7 @@ export function MyLookupPage() {
           <div className="lookup-help mt-24">
             <Icon name="lock" size={18} />
             <p className="caption">
-              예약 비밀번호를 잊으셨나요? <a className="link" href={`tel:${VENUE.phone}`}>{VENUE.phone}</a>로 연락 주시면 본인 확인 후 다시 알려드려요.
+              예약 비밀번호를 잊으셨나요? <a className="link" href={`tel:${contactPhone()}`}>{contactPhone()}</a>로 연락 주시면 본인 확인 후 다시 알려드려요.
             </p>
           </div>
         </div>

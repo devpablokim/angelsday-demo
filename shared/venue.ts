@@ -7,6 +7,8 @@ export const VENUE = {
   address: '경기도 김포시 김포한강4로 113 신한프라자 12층',
   addressShort: '김포 장기역 2번 출구 · 신한프라자 12층 스카이라운지',
   phone: '010-7113-4005',
+  /** 케이터링 상담 대표번호 (angelsday-catering 사이트 · 케이터링 고객 안내) */
+  cateringPhone: '031-985-4005',
   fax: '031-986-1415',
   email: 'hjkh75@naver.com',
   ceo: '이희자',

@@ -17,6 +17,8 @@
     "build:lunelle": "tsc -p tsconfig.json --noEmit && vite build --mode lunelle",
     "build:catering": "tsc -p tsconfig.json --noEmit && vite build --mode catering",
     "deploy:catering": "node scripts/deploy-hosting.mjs --config hosting.catering.json",
+    "release:main": "npm run build:firebase && node scripts/deploy-hosting.mjs",
+    "release:catering": "npm run build:catering && node scripts/deploy-hosting.mjs --config hosting.catering.json",
     "deploy:lunelle": "node scripts/deploy-hosting.mjs --config hosting.lunelle.json",
     "brand:lunelle": "python3 scripts/brand/lunelle/make.py && node scripts/brand/render-icons.cjs lunelle && node scripts/brand/render-contract-media.cjs lunelle"
   },

@@ -9,6 +9,7 @@ import { ContractPreview } from '../../components/ContractPreview';
 import { Icon } from '../../components/Icon';
 import { Sheet, useToast } from '../../components/ui';
 import { useStore } from '../../data/hooks';
+import { contactPhone } from '../../data/store';
 
 /**
  * 고객 페이지의 계약서 — 최신 판을 출력물(A4) 모양 그대로 보고 PDF 로 받고, ‘계약 내용을 확인했어요’로 확정합니다.
@@ -110,7 +111,7 @@ export function ContractCard({ booking: b }: { booking: Booking }) {
 
       {cancelled ? (
         <p className="caption mt-12">
-          {cancelled.refund > 0 ? '환불 금액은 영업일 기준 3~5일 안에 입금해 드려요. ' : ''}궁금한 점은 {VENUE.phone}로 연락 주세요.
+          {cancelled.refund > 0 ? '환불 금액은 영업일 기준 3~5일 안에 입금해 드려요. ' : ''}궁금한 점은 {contactPhone(b.eventType)}로 연락 주세요.
         </p>
       ) : v.confirmedAt ? (
         <p className="caption mt-12">{formatDateTime(v.confirmedAt)}에 계약 내용을 확인하셨어요.</p>

@@ -1,13 +1,14 @@
 // 엔젤스데이 케이터링 사이트(angelsday-catering) 콘텐츠 — www.angelsdaycatering.com 의 소개·서비스·포트폴리오·고객사를 옮겼습니다.
 // 사진: public/catering/portfolio/<slug>.jpg (큰 사진) · <slug>-sm.jpg (카드)
 // 고객사 로고: public/catering/clients/<id>.png (흰 배경을 지운 투명 PNG) · clients/white/<id>.png (어두운 배경용 흰색)
+import { VENUE } from '@shared/venue';
 import { img } from './photos';
 
 const base = import.meta.env.BASE_URL;
 export const pf = (slug: string, size: 'lg' | 'sm' = 'lg') => `${base}catering/portfolio/${slug}${size === 'sm' ? '-sm' : ''}.jpg`;
 export const clientLogo = (id: string, white = false) => `${base}catering/clients/${white ? 'white/' : ''}${id}.png`;
 
-export const CATERING_PHONE = '031-985-4005';
+export const CATERING_PHONE = VENUE.cateringPhone;
 export const CATERING_FAX = '031-986-1415';
 export const BROCHURE_URL = 'https://www.angelsdaycatering.com/wp-content/uploads/엔젤스데이_회사소개서_2026_홈페이지용.pdf';
 

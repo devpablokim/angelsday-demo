@@ -285,7 +285,12 @@ Functions 는 `mail` 컬렉션에 메일 문서를 쓰고, `deliverMail` 함수�
   기본 운영 3시간을 넘는 시간과 밤 9시 ~ 아침 9시에 걸리는 운영 · 철수 시간은 시간당 추가(`cateringHours`).
 - **신청하면**: 케이터링 예약이 만들어지고 고른 내용이 필요사항으로 제출됩니다. 관리자 › 고객 관리 › **케이터링** 탭에 ‘무료 견적’ · ‘담당자 미지정’ 표시로 들어오고,
   담당자 지정(개요 탭) → 견적서 발송 → 결제 · 계약 · 준비 흐름은 베뉴와 같습니다. 고객 링크와 메일 링크는 케이터링 사이트의 고객 페이지로 갑니다(`VITE_CATERING_BASE_URL`, 함수 `CATERING_BASE_URL`).
-- **실데이터**: 두 사이트가 같은 데이터를 보려면 둘 다 firebase 모드로 빌드해야 합니다(`.env.catering` 의 `VITE_DATA_MODE`). 데모 모드는 브라우저마다 따로 저장돼요.
+- **실데이터 운영** (angelsday.web.app 와 angelsday-catering.web.app 가 같은 Firestore 를 씁니다. 루넬은 데모 그대로):
+  1. 서비스 계정 키 — 클라우드 환경 변수 `FIREBASE_SERVICE_ACCOUNT` (JSON 내용) 또는 `.secrets/firebase-service-account.json`
+  2. `npm run release:main` — 베뉴 사이트 + 관리자 (실데이터 빌드 `build:firebase`)
+  3. `npm run release:catering` — 케이터링 사이트 (처음이면 호스팅 사이트 `angelsday-catering` 을 만들고 배포)
+  4. 함수 배포(메일 링크가 케이터링 사이트로): `firebase deploy --only functions` — `functions/.env.angelsday-9ff6f` 의 `CATERING_BASE_URL`
+  5. 관리자 계정 — Firebase 콘솔 Authentication 에서 사용자를 만든 뒤 `cd functions && npm run admin:set -- <이메일>`
 
 ## 🔐 Firebase 비공개 키(JSON)는 어디에?
 

@@ -1,3 +1,4 @@
+import { VENUE } from '@shared/venue';
 import type { Booking, CalendarEntry, Catalog, PaymentMethod } from '@shared/types';
 
 export type Unsubscribe = () => void;
@@ -76,4 +77,9 @@ export function customerUrl(id: string, eventType?: string): string {
   if (ENV.hashRouter) return `${location.origin}${location.pathname}#/my/${id}`;
   if (eventType === 'catering' && ENV.site !== 'catering' && ENV.cateringBaseUrl) return `${ENV.cateringBaseUrl.replace(/\/$/, '')}/my/${id}`;
   return `${ENV.publicBaseUrl.replace(/\/$/, '')}/my/${id}`;
+}
+
+/** 고객 안내 전화번호 — 케이터링 사이트와 케이터링 예약은 케이터링 대표번호로 */
+export function contactPhone(eventType?: string): string {
+  return ENV.site === 'catering' || eventType === 'catering' ? VENUE.cateringPhone : VENUE.phone;
 }
