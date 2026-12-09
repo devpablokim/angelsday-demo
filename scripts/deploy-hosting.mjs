@@ -45,12 +45,25 @@ function servingConfig(h) {
   return cfg;
 }
 
+/** 호스팅 사이트가 없으면 만듭니다 (예: 케이터링 사이트 angelsday-catering 첫 배포) */
+async function ensureSite(token, siteId) {
+  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+  const got = await fetch(`${API}/sites/${siteId}`, { headers });
+  if (got.ok) return;
+  if (got.status !== 404) throw new Error(`사이트 확인 실패 ${siteId}: ${got.status} ${await got.text()}`);
+  const project = args.project ?? hosting.project ?? JSON.parse(readFileSync(join(root, '.firebaserc'), 'utf8')).projects.default;
+  const res = await fetch(`${API}/projects/${project}/sites?siteId=${encodeURIComponent(siteId)}`, { method: 'POST', headers, body: '{}' });
+  if (!res.ok) throw new Error(`사이트 만들기 실패 ${siteId}: ${res.status} ${await res.text()}`);
+  console.log(`＋ 새 호스팅 사이트를 만들었어요: https://${siteId}.web.app`);
+}
+
 async function main() {
   if (!site) throw new Error('배포할 사이트가 없어요. firebase.json 의 hosting.site 또는 --site 를 지정하세요.');
   const entry = hosting.entry ?? 'index.html';
   if (!existsSync(join(dir, entry))) throw new Error(`${dir}/${entry} 이 없어요. 먼저 빌드를 실행하세요.`);
   const token = await accessToken();
   const call = api(token);
+  await ensureSite(token, site);
 
   const ignore = (rel) => rel.split('/').some((part) => part.startsWith('.')) || rel === 'firebase.json';
   const files = walk(dir)
