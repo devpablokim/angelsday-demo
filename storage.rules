@@ -24,7 +24,8 @@ service firebase.storage {
       }
       allow get: if true;
       allow list, delete: if isAdmin();
-      allow create: if bookingId.matches('^[a-z2-9]{22}$') && fileName.size() <= 120
+      // 새 파일만 (같은 이름 덮어쓰기 불가 — 파일 이름에 올린 시각이 붙어 겹치지 않음)
+      allow create: if resource == null && bookingId.matches('^[a-z2-9]{22}$') && fileName.size() <= 120
         && allowedType()
         && (request.resource.size < 30 * 1024 * 1024
           || (request.resource.contentType.matches('video/.*') && request.resource.size < 500 * 1024 * 1024))
