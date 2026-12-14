@@ -11,7 +11,7 @@ import type { AdminDocs, Booking, CalendarEntry, Catalog } from '@shared/types';
 import { buildSeed } from './seed';
 import { customerUrl, ENV, type AdminUser, type DataStore } from './store';
 
-const KEY = 'angelsday.demo.v6';
+const KEY = 'angelsday.demo.v7';
 const FILES_KEY = 'angelsday.demo.files';
 const ADMIN_KEY = 'angelsday.demo.admin';
 
@@ -280,7 +280,7 @@ export function createDemoStore(): DataStore {
         onProgress?.(r);
         await sleep(120);
       }
-      files.set(path, URL.createObjectURL(file));
+      files.set(path, URL.createObjectURL(file.type.startsWith('text/') ? new Blob([file], { type: `${file.type};charset=utf-8` }) : file));
       if (file.size <= 1.5 * 1024 * 1024) {
         try {
           storage.setItem(FILES_KEY, JSON.stringify({ ...storedFiles(), [path]: await readDataUrl(file) }));
@@ -292,8 +292,14 @@ export function createDemoStore(): DataStore {
       return path;
     },
     async fileUrl(path) {
-      const url = files.get(path) ?? storedFiles()[path];
-      if (!url) throw new Error('데모 모드에서는 큰 파일이 새로고침하면 사라져요. 실제 운영에서는 그대로 보관돼요.');
+      const mem = files.get(path);
+      if (mem) return mem;
+      const data = storedFiles()[path];
+      if (!data) throw new Error('데모 모드에서는 큰 파일이 새로고침하면 사라져요. 실제 운영에서는 그대로 보관돼요.');
+      // 브라우저는 새 창에서 data: 주소를 막으므로 blob: 주소로 바꿔 줍니다
+      const blob = await (await fetch(data)).blob();
+      const url = URL.createObjectURL(blob.type.startsWith('text/') ? new Blob([blob], { type: `${blob.type};charset=utf-8` }) : blob);
+      files.set(path, url);
       return url;
     },
     async deleteFile(path) {

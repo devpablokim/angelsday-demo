@@ -28,6 +28,7 @@ import type {
   Requirements,
   RevisionRequest,
   TaskStatus,
+  UploadedFile,
 } from './types';
 import { hallName } from './venue';
 
@@ -235,6 +236,43 @@ export function resetChecklistTemplate(b: Booking): Booking {
 
 export function removeChecklist(b: Booking, id: string): Booking {
   return { ...b, checklist: b.checklist.filter((c) => c.id !== id), updatedAt: nowIso() };
+}
+
+// ───────── 행사 자료 (고객 · 관리자 업로드) ─────────
+
+export interface UploadInput {
+  path: string;
+  name: string;
+  size: number;
+  type: string;
+  note?: string;
+  /** 체크리스트 항목과 연결하면 그 항목을 완료로 표시합니다 (예: ‘식전 영상 파일 보내기’) */
+  checklistId?: string;
+}
+
+export function addUpload(b: Booking, f: UploadInput, actor: 'customer' | 'admin'): Booking {
+  const item = f.checklistId ? b.checklist.find((c) => c.id === f.checklistId) : undefined;
+  const u: UploadedFile = {
+    id: uid('up'),
+    at: nowIso(),
+    by: actor,
+    name: f.name.slice(0, 200),
+    path: f.path,
+    size: Math.round(f.size),
+    type: f.type || 'application/octet-stream',
+    ...(f.note?.trim() ? { note: f.note.trim().slice(0, 300) } : {}),
+    ...(item ? { checklistId: item.id } : {}),
+  };
+  const checklist = item && !item.done ? b.checklist.map((c): ChecklistItem => (c.id === item.id ? { ...c, done: true, doneAt: u.at } : c)) : b.checklist;
+  const who = actor === 'customer' ? '' : '담당자가 ';
+  return log({ ...b, uploads: [...(b.uploads ?? []), u], checklist }, actor, 'upload', `${who}자료를 올렸어요 — ${u.name}${item ? ` (체크리스트 ‘${item.title}’ 완료)` : ''}`);
+}
+
+/** 자료 지우기 (관리자) — 기록은 남기고 파일만 지웠다고 표시합니다 */
+export function removeUpload(b: Booking, id: string): Booking {
+  const u = (b.uploads ?? []).find((x) => x.id === id);
+  if (!u) return b;
+  return log({ ...b, uploads: (b.uploads ?? []).map((x) => (x.id === id ? { ...x, removedAt: nowIso() } : x)) }, 'admin', 'upload', `자료 삭제 — ${u.name}`, true);
 }
 
 export function addNote(b: Booking, message: string, internal: boolean): Booking {

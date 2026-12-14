@@ -17,6 +17,7 @@ import { useAdminUnit } from './unit';
 import { ChecklistTab } from './detail/ChecklistTab';
 import { ContractTab } from './detail/ContractTab';
 import { EmailsTab } from './detail/EmailsTab';
+import { FilesTab } from './detail/FilesTab';
 import { OverviewTab } from './detail/OverviewTab';
 import { PaymentsTab } from './detail/PaymentsTab';
 import { PhotosTab } from './detail/PhotosTab';
@@ -33,6 +34,7 @@ const TABS = [
   { id: 'contract', label: '계약서' },
   { id: 'prep', label: '준비 리스트' },
   { id: 'checklist', label: '고객 체크리스트' },
+  { id: 'files', label: '자료' },
   { id: 'photos', label: '사진' },
   { id: 'timeline', label: '기록' },
   { id: 'emails', label: '메일' },
@@ -47,6 +49,8 @@ function tabCount(b: Booking, id: TabId): number | undefined {
       return b.prepTasks.filter((t) => t.status !== 'done').length || undefined;
     case 'checklist':
       return b.checklist.filter((c) => !c.done).length || undefined;
+    case 'files':
+      return (b.uploads ?? []).filter((u) => !u.removedAt).length || undefined;
     case 'photos':
       return b.photos.length || undefined;
     default:
@@ -197,6 +201,7 @@ export function BookingDetailPage() {
         {tab === 'contract' && <ContractTab booking={b} />}
         {tab === 'prep' && <PrepTab booking={b} />}
         {tab === 'checklist' && <ChecklistTab booking={b} />}
+        {tab === 'files' && <FilesTab booking={b} />}
         {tab === 'photos' && <PhotosTab booking={b} />}
         {tab === 'timeline' && <TimelineTab booking={b} />}
         {tab === 'emails' && <EmailsTab booking={b} />}

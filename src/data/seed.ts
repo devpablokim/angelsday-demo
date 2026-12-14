@@ -115,7 +115,7 @@ export function buildSeed(now: Date = new Date()): { bookings: Booking[]; calend
         time: '13:30',
         hallId: 'lovely',
         guests: 100,
-        customer: { name: '성춘향', phone: '010-1234-5678', email: 'chunhyang@example.com' },
+        customer: { name: '성춘향', phone: '010-1234-5678', email: 'chunhyang@example.com', relation: '신부' },
         honoreeValues: { groom: '이몽룡', bride: '성춘향' },
         memo: '양가 부모님 포함 100명 정도 예상해요. 자연광 예쁜 홀이면 좋겠어요.',
       },
@@ -144,7 +144,7 @@ export function buildSeed(now: Date = new Date()): { bookings: Booking[]; calend
     const date = nextDow(addDays(T, 38), 6);
     let b = make(
       DEMO_IDS.dol,
-      { eventType: 'dol', date, time: '11:00', hallId: 'aloha', guests: 60, customer: { name: '김민지', phone: '010-2345-6789', email: 'minji@example.com' }, honoreeValues: { baby: '김하윤', babyBirth: addDays(date, -365) } },
+      { eventType: 'dol', date, time: '11:00', hallId: 'aloha', guests: 60, customer: { name: '김민지', phone: '010-2345-6789', email: 'minji@example.com', relation: '엄마' }, honoreeValues: { baby: '김하윤', babyBirth: addDays(date, -365) } },
       when(T, -5, 13, 5),
     );
     b = submit(b, { hallId: 'aloha', guestsAdult: 60, guestsKids: 12, dolsang: 'greenery', theme: 'ivory', doljabi: true, mc: true, video: 'make', menuTier: 'premium', drinks: 'soft', snap: 'snap', gifts: 'cookie', requests: '아이 낮잠 시간이 있어 11시 시작이 좋아요.' }, when(T, -4, 22, 30));
@@ -159,7 +159,7 @@ export function buildSeed(now: Date = new Date()): { bookings: Booking[]; calend
     const date = nextDow(addDays(T, 23), 6);
     let b = make(
       DEMO_IDS.birthday,
-      { eventType: 'birthday', date, time: '11:00', hallId: 'bellita', guests: 45, customer: { name: '정우성', phone: '010-3456-7890', email: 'woosung@example.com' }, honoreeValues: { honoree: '박영자', milestone: '칠순' } },
+      { eventType: 'birthday', date, time: '11:00', hallId: 'bellita', guests: 45, customer: { name: '정우성', phone: '010-3456-7890', email: 'woosung@example.com', relation: '자녀' }, honoreeValues: { honoree: '박영자', milestone: '칠순' } },
       when(T, -2, 19, 0),
     );
     b = submit(b, { hallId: 'bellita', guestsAdult: 45, guestsKids: 6, tableStyle: 'traditional', flower: 'premium', banner: true, mc: true, performance: 'gugak', video: 'play', menuTier: 'signature', drinks: 'alcohol', softMenu: true, snap: true, familyPhoto: true, gifts: 'ricecake', requests: '어머니께서 국악을 좋아하세요. 가족 영상은 직접 만들어서 드릴게요.' }, when(T, -1, 23, 10));
@@ -171,7 +171,7 @@ export function buildSeed(now: Date = new Date()): { bookings: Booking[]; calend
     const date = nextDow(addDays(T, 50), 5);
     let b = make(
       DEMO_IDS.corporate,
-      { eventType: 'corporate', date, time: '18:00', hallId: 'sia', guests: 42, customer: { name: '최현우 (총무팀)', phone: '010-4567-8901', email: 'hw.choi@hangang-tech.example' }, honoreeValues: { company: '(주)한강테크', eventName: '2026 송년회', eventKind: 'yearend' } },
+      { eventType: 'corporate', date, time: '18:00', hallId: 'sia', guests: 42, customer: { name: '최현우 (총무팀)', phone: '010-4567-8901', email: 'hw.choi@hangang-tech.example', relation: '행사 담당자' }, honoreeValues: { company: '(주)한강테크', eventName: '2026 송년회', eventKind: 'yearend' } },
       when(T, -12, 10, 30),
     );
     b = submit(b, { hallId: 'sia', guestsAdult: 42, seating: 'banquet', av: ['projector', 'sound'], mc: true, performance: 'none', deco: 'banner', menuTier: 'premium', drinks: 'alcohol', coffeeBreak: false, snap: true, taxInvoice: true, bizNo: '123-45-67890', billingEmail: 'account@hangang-tech.example', requests: '시상식 순서가 있어 무대 앞 공간이 필요해요.' }, when(T, -11, 15, 0));
@@ -225,7 +225,7 @@ export function buildSeed(now: Date = new Date()): { bookings: Booking[]; calend
     const date = nextDow(addDays(T, -24), 6);
     let b = make(
       DEMO_IDS.photos,
-      { eventType: 'wedding', date, time: '13:30', hallId: 'aloha', guests: 120, customer: { name: '한지민', phone: '010-6789-0123', email: 'jimin@example.com' }, honoreeValues: { groom: '최준호', bride: '한지민' } },
+      { eventType: 'wedding', date, time: '13:30', hallId: 'aloha', guests: 120, customer: { name: '한지민', phone: '010-6789-0123', email: 'jimin@example.com', relation: '신부' }, honoreeValues: { groom: '최준호', bride: '한지민' } },
       new Date(kstDateTime(addDays(date, -120), 14)),
     );
     b = submit(b, { hallId: 'aloha', guestsAdult: 120, guestsKids: 10, ceremonyParts: ['paebaek'], bridalRoom: true, flowerTier: 'premium', flowerTone: 'blush', menuTier: 'signature', drinks: 'alcohol', cake: true, snap: 'premium', weddingVideo: true, mc: true, singer: true, officiant: 'none', video: 'play', gifts: 'cookie' }, new Date(kstDateTime(addDays(date, -118), 21)));
@@ -257,7 +257,7 @@ export function buildSeed(now: Date = new Date()): { bookings: Booking[]; calend
     const date = nextDow(addDays(T, 152), 6);
     let b = make(
       DEMO_IDS.transfer,
-      { eventType: 'wedding', date, time: '12:00', hallId: 'lovely', guests: 90, customer: { name: '윤서아', phone: '010-4567-1234', email: 'seoa@example.com' }, honoreeValues: { groom: '오지훈', bride: '윤서아' } },
+      { eventType: 'wedding', date, time: '12:00', hallId: 'lovely', guests: 90, customer: { name: '윤서아', phone: '010-4567-1234', email: 'seoa@example.com', relation: '신부' }, honoreeValues: { groom: '오지훈', bride: '윤서아' } },
       when(T, -6, 10, 20),
     );
     b = submit(b, { hallId: 'lovely', guestsAdult: 90, guestsKids: 6, bridalRoom: true, flowerTier: 'standard', flowerTone: 'blush', menuTier: 'premium', drinks: 'soft', snap: 'basic', mc: true, officiant: 'none', gifts: 'cookie', requests: '본식은 짧게, 식사 시간을 넉넉히 갖고 싶어요.' }, when(T, -5, 22, 5));
@@ -291,7 +291,7 @@ export function buildSeed(now: Date = new Date()): { bookings: Booking[]; calend
     const date = addDays(T, 3);
     let b = make(
       DEMO_IDS.dolSoon,
-      { eventType: 'dol', date, time: '13:30', hallId: 'sia', guests: 30, customer: { name: '이수아', phone: '010-8901-2345', email: 'sua@example.com' }, honoreeValues: { baby: '박서준', babyBirth: addDays(date, -366) } },
+      { eventType: 'dol', date, time: '13:30', hallId: 'sia', guests: 30, customer: { name: '이수아', phone: '010-8901-2345', email: 'sua@example.com', relation: '엄마' }, honoreeValues: { baby: '박서준', babyBirth: addDays(date, -366) } },
       when(T, -50, 20),
     );
     b = submit(b, { hallId: 'sia', guestsAdult: 30, guestsKids: 6, dolsang: 'hanok', theme: 'green', doljabi: true, mc: false, video: 'play', menuTier: 'standard', drinks: 'soft', snap: 'snap', gifts: 'ricecake' }, when(T, -49, 21));

@@ -16,6 +16,7 @@ import { customerUrl, ENV } from '../../data/store';
 import { StepEventDay, StepPaid, StepPhotos, StepPrep } from './steps/StepAfter';
 import { ContractCard } from './ContractCard';
 import { CancelRequestCard } from './CancelRequestCard';
+import { UploadsCard } from './UploadsCard';
 import { StepQuote } from './steps/StepQuote';
 import { RequirementsSummary, StepRequirementsForm } from './steps/StepRequirements';
 import { contactPhone } from '../../data/store';
@@ -67,6 +68,7 @@ export function MyEventPage() {
         <div className="my-grid">
           <div className="my-grid__main">
             <StepPanel booking={b} view={view} current={step} onJump={setViewing} />
+            <UploadsCard booking={b} />
             <ContractCard booking={b} />
           </div>
           <aside className="my-grid__aside">

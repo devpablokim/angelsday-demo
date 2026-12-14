@@ -385,3 +385,17 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
 }
+
+/* ── 행사 자료 올리기 · 목록 (고객 · 관리자 공용) ── */
+.upload-drop { display: flex; align-items: center; gap: 12px; padding: 16px; border: 1.5px dashed var(--color-hairline-strong); border-radius: var(--radius-md); background: var(--color-surface-card); transition: border-color var(--duration-fast), background var(--duration-fast); }
+.upload-drop.is-drag { border-color: var(--color-gold); background: var(--color-gold-pale); }
+.upload-drop.is-busy { border-style: solid; }
+.upload-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.upload-list__item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--color-hairline-soft); }
+.upload-list__item:first-child { border-top: 0; }
+.upload-list__item.is-removed { opacity: 0.55; }
+.upload-list__icon { flex: none; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; background: var(--color-surface-strong); color: var(--color-gold-deep); }
+.upload-list__name { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--color-ink); text-align: left; }
+.upload-list__link { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; }
+.upload-list__link:hover { text-decoration: underline; text-decoration-color: var(--color-gold); text-underline-offset: 3px; }
+.upload-list__check { height: 20px; margin-right: 6px; vertical-align: 1px; }

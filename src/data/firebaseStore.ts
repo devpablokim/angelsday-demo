@@ -118,7 +118,7 @@ export function createFirebaseStore(): DataStore {
     },
     async uploadFile(bookingId, file, onProgress) {
       const path = uploadPath(bookingId, file.name);
-      const task = uploadBytesResumable(ref(storage, path), file, { contentType: file.type || 'application/octet-stream', customMetadata: { originalName: file.name.slice(0, 200) } });
+      const task = uploadBytesResumable(ref(storage, path), file, { contentType: !file.type ? 'application/octet-stream' : file.type.startsWith('text/') ? `${file.type};charset=utf-8` : file.type, customMetadata: { originalName: file.name.slice(0, 200) } });
       await new Promise<void>((resolve, reject) => {
         task.on('state_changed', (s) => onProgress?.(s.totalBytes ? s.bytesTransferred / s.totalBytes : 0), reject, () => resolve());
       });
