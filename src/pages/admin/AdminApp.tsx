@@ -9,6 +9,7 @@ import { AdminCalendarPage } from './AdminCalendarPage';
 import { BookingDetailPage } from './BookingDetailPage';
 import { BookingsPage } from './BookingsPage';
 import { DashboardPage } from './DashboardPage';
+import { DeptPage } from './DeptPage';
 import { EmailsPage } from './EmailsPage';
 import { LoginPage } from './LoginPage';
 import { PreviewPage } from './PreviewPage';
@@ -39,6 +40,7 @@ export default function AdminApp() {
         <Route path="bookings/:id" element={<BookingDetailPage />} />
         <Route path="preview" element={<PreviewPage />} />
         <Route path="calendar" element={<AdminCalendarPage />} />
+        <Route path="ops" element={<DeptPage />} />
         <Route path="pricing" element={<PricingPage />} />
         <Route path="emails" element={<EmailsPage />} />
         <Route path="settings" element={<SettingsPage />} />
