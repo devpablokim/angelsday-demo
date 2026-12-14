@@ -1,3 +1,4 @@
+import { RELATION_OTHER, RELATION_REQUIRED } from '@shared/relations';
 import { dayAvailability, promoOf } from '@shared/calendar';
 import { formatDate, formatDateShort } from '@shared/dates';
 import { EVENT_TYPE_LIST, EVENT_TYPES, headlinePlain } from '@shared/eventTypes';
@@ -9,6 +10,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Logo } from '../../brand/Logo';
 import { FieldInput } from '../../components/FieldInput';
 import { Icon } from '../../components/Icon';
+import { RelationPicker } from '../../components/RelationPicker';
 import { Headline } from '../../components/Journey';
 import { copyText, Counter, PageLoading, useToast } from '../../components/ui';
 import { useBooking, useCalendar, useStore, useToday } from '../../data/hooks';
@@ -32,7 +34,7 @@ export function InquiryPage() {
   const [hallId, setHallId] = useState<HallId | undefined>((params.get('hall') as HallId) || undefined);
   const [guests, setGuests] = useState(DEFAULT_GUESTS[type]);
   const [honoree, setHonoree] = useState<Requirements>({});
-  const [customer, setCustomer] = useState({ name: '', phone: '', email: '' });
+  const [customer, setCustomer] = useState({ name: '', phone: '', email: '', relation: '' });
   const [memo, setMemo] = useState('');
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -63,6 +65,7 @@ export function InquiryPage() {
     if (cfg.usesHall && hallId && slotTaken.get(`${hallId}|${time}`)) e.hall = '선택하신 홀·시간은 이미 예약되어 있어요.';
     for (const f of cfg.honoreeFields) if (f.required && !String(honoree[f.key] ?? f.defaultValue ?? '').trim()) e[f.key] = `${f.label}을(를) 입력해 주세요.`;
     if (!customer.name.trim()) e.name = '성함을 입력해 주세요.';
+    if (RELATION_REQUIRED[type] && (!customer.relation || customer.relation === RELATION_OTHER)) e.relation = '예약하시는 분이 누구인지 골라 주세요.';
     if (!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(customer.phone.trim())) e.phone = '연락 가능한 휴대폰 번호를 입력해 주세요.';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email.trim())) e.email = '안내 메일을 받을 이메일을 입력해 주세요.';
     if (!agree) e.agree = '개인정보 수집·이용에 동의해 주세요.';
@@ -88,7 +91,7 @@ export function InquiryPage() {
         time,
         hallId: cfg.usesHall ? hallId : undefined,
         guests,
-        customer: { name: customer.name.trim(), phone: customer.phone.trim(), email: customer.email.trim() },
+        customer: { name: customer.name.trim(), phone: customer.phone.trim(), email: customer.email.trim(), ...(customer.relation && customer.relation !== RELATION_OTHER ? { relation: customer.relation.trim() } : {}) },
         honoreeValues: values,
         memo: memo.trim() || undefined,
       });
@@ -241,6 +244,13 @@ export function InquiryPage() {
             <span className="numeral">{cfg.usesHall ? '06' : '05'}</span> 연락처
           </legend>
           <div className="form-grid form-grid--2">
+            <div className="field span-2" id="q-relation">
+              <span className="field__label">
+                예약하시는 분 {RELATION_REQUIRED[type] && <span className="req">*</span>}
+              </span>
+              <RelationPicker eventType={type} value={customer.relation} onChange={(relation) => setCustomer({ ...customer, relation })} />
+              {err('relation')}
+            </div>
             <label className="field" id="q-name">
               <span className="field__label">
                 성함 <span className="req">*</span>

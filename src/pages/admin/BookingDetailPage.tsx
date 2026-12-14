@@ -4,6 +4,7 @@ import { headlinePlain } from '@shared/eventTypes';
 import { computeStep, STEPS } from '@shared/steps';
 import type { Booking } from '@shared/types';
 import { unitOf } from '@shared/units';
+import { customerLabel } from '@shared/relations';
 import { hallName } from '@shared/venue';
 import { useEffect } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
@@ -104,6 +105,7 @@ export function BookingDetailPage() {
               </span>
             )}
             {!b.cancelledAt && activeCancellation(b) && <span className="badge badge--error">계약 취소</span>}
+            {!b.cancelledAt && (b.cancelRequests ?? []).some((r) => r.status === 'open') && <span className="badge badge--error">고객 취소 요청</span>}
             {b.source !== 'web' && (
               <span className="badge badge--outline">
                 {
@@ -132,7 +134,7 @@ export function BookingDetailPage() {
                 <Icon name="lock" size={12} /> {b.accessCode}
               </span>
             )}
-            <span className="text-ink">{b.customer.name}</span>
+            <span className="text-ink">{customerLabel(b.customer)}</span>
             <a href={`tel:${b.customer.phone}`} className="link-plain">
               <Icon name="phone" size={14} /> {b.customer.phone}
             </a>

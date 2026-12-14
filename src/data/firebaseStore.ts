@@ -1,6 +1,7 @@
 // Firebase 저장소 — Firestore(실시간) · Auth(관리자) · Cloud Functions(결제·챗봇·메일) · Storage(사진)
 import { DEFAULT_CATALOG, withDefaultItems } from '@shared/catalog';
 import { localBotReply } from '@shared/chatFaq';
+import { uploadPath, withAdminDefaults } from '@shared/adminDocs';
 import { enabledMap } from '@shared/emailRules';
 import { normalizeCode } from '@shared/ids';
 import type { Booking, CalendarEntry, Catalog } from '@shared/types';
@@ -8,7 +9,7 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { collection, deleteDoc, doc, getDoc, initializeFirestore, onSnapshot, orderBy, query, setDoc, where } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
-import { getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage';
+import { deleteObject, getDownloadURL, getStorage, ref, uploadBytes, uploadBytesResumable } from 'firebase/storage';
 import type { AdminUser, ChatTurn, DataStore } from './store';
 
 export function createFirebaseStore(): DataStore {
@@ -54,6 +55,14 @@ export function createFirebaseStore(): DataStore {
       return onSnapshot(doc(db, 'settings', 'emailRules'), (s) => cb(enabledMap(s.exists() ? (s.data().enabled as Record<string, boolean>) : undefined)));
     },
 
+    listenAdminDoc(name, cb) {
+      return onSnapshot(
+        doc(db, 'adminData', name),
+        (s) => cb(withAdminDefaults(name, s.exists() ? (s.data() as never) : undefined)),
+        () => cb(withAdminDefaults(name, undefined)),
+      );
+    },
+
     async findBookingByCode(code) {
       const n = normalizeCode(code);
       if (n.length < 6) return null;
@@ -79,6 +88,9 @@ export function createFirebaseStore(): DataStore {
     async saveEmailRules(enabled) {
       await setDoc(doc(db, 'settings', 'emailRules'), { enabled });
     },
+    async saveAdminDoc(name, d) {
+      await setDoc(doc(db, 'adminData', name), JSON.parse(JSON.stringify(d)));
+    },
 
     async payDeposit(bookingId, method) {
       await call<{ bookingId: string; method: string }, { ok: boolean }>('payDeposit')({ bookingId, method });
@@ -103,6 +115,22 @@ export function createFirebaseStore(): DataStore {
       const r = ref(storage, `bookings/${bookingId}/photos/${Date.now()}-${file.name}`);
       await uploadBytes(r, file, { contentType: file.type });
       return getDownloadURL(r);
+    },
+    async uploadFile(bookingId, file, onProgress) {
+      const path = uploadPath(bookingId, file.name);
+      const task = uploadBytesResumable(ref(storage, path), file, { contentType: file.type || 'application/octet-stream', customMetadata: { originalName: file.name.slice(0, 200) } });
+      await new Promise<void>((resolve, reject) => {
+        task.on('state_changed', (s) => onProgress?.(s.totalBytes ? s.bytesTransferred / s.totalBytes : 0), reject, () => resolve());
+      });
+      return path;
+    },
+    fileUrl(path) {
+      return getDownloadURL(ref(storage, path));
+    },
+    async deleteFile(path) {
+      await deleteObject(ref(storage, path)).catch((e: { code?: string }) => {
+        if (e?.code !== 'storage/object-not-found') throw e;
+      });
     },
 
     onAdminChange(cb) {

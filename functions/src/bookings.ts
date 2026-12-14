@@ -1,10 +1,11 @@
-// 예약 문서가 바뀔 때마다: ① 공개 캘린더 동기화 ② 행동 직후 보내는 이벤트 메일 발송
+// 예약 문서가 바뀔 때마다: ① 공개 캘린더 동기화 ② 행동 직후 보내는 이벤트 메일 발송 ③ 직원 알림 (취소 요청 · 자료 · 변경)
 import { publicEntryFromBooking, publicEntryId } from '../../shared/calendar';
 import type { Booking } from '../../shared/types';
 import { logger } from 'firebase-functions';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { db } from './app';
 import { loadEnabledRules, sendDueForBooking } from './mail';
+import { notifyStaff } from './staff';
 
 export const onBookingWritten = onDocumentWritten('bookings/{bookingId}', async (event) => {
   const id = event.params.bookingId;
@@ -32,5 +33,13 @@ export const onBookingWritten = onDocumentWritten('bookings/{bookingId}', async 
     if (sent) logger.info('event emails queued', { sent });
   } catch (err) {
     logger.error('event email failed', err);
+  }
+
+  // ③ 직원 알림 (고객 취소 요청 · 자료 업로드 · 인원/홀 변경)
+  try {
+    const n = await notifyStaff(before?.exists ? { ...(before.data() as Booking), id } : null, b);
+    if (n) logger.info('staff notices queued', { n });
+  } catch (err) {
+    logger.error('staff notice failed', err);
   }
 });

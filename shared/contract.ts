@@ -4,6 +4,7 @@
 import { diffDays, todayKST } from './dates';
 import { calendarName } from './eventTypes';
 import { calcQuote } from './quote';
+import { isBrideSide } from './relations';
 import type { Booking, ContractCancellation, ContractChange, ContractTemplateId, ContractVersion, EventType } from './types';
 import { hallById } from './venue';
 
@@ -423,15 +424,22 @@ export function contractAutoValues(id: ContractTemplateId, b: Booking, opts: { m
     rulesManager: manager,
   };
   if (food) v.buffetAdult = `대인\n${money(food.unitPrice)}`;
-  // 주최자: 문의하신 분을 첫 줄에. 웨딩은 신랑·신부 이름을 칸에 맞게
+  // 주최자: 문의하신 분을 첫 줄에. 웨딩은 신랑·신부 이름을 칸에 맞게, 연락처는 예약하신 분(신부 쪽이면 신부 칸)에
+  const relation = b.customer.relation?.trim() ?? '';
   if (id === 'wedding') {
     v.host1Name = b.honorees.primary;
     v.host2Name = b.honorees.secondary ?? '';
-    const isBride = b.customer.name && b.customer.name === b.honorees.secondary;
+    const isBride = isBrideSide(b.customer) || (!!b.customer.name && b.customer.name === b.honorees.secondary);
     v[isBride ? 'host2Phone' : 'host1Phone'] = b.customer.phone;
     v.host1Email = b.customer.email;
+  } else if (id === 'dol' && relation === '엄마') {
+    // 돌잔치 양식은 아빠 · 엄마 두 줄 — 엄마가 예약하셨으면 엄마 칸에
+    v.host2Name = b.customer.name;
+    v.host2Phone = b.customer.phone;
   } else {
-    v.host1Name = b.customer.name;
+    // 아빠 · 본인 · 담당자가 아니면 관계를 이름 옆에 (예: 김순자 (할머니))
+    const plain = !relation || ['아빠', '본인 (주인공)', '행사 담당자'].includes(relation);
+    v.host1Name = plain ? b.customer.name : `${b.customer.name} (${relation})`;
     v.host1Phone = b.customer.phone;
     if (id !== 'dol') v.host1Email = b.customer.email;
   }

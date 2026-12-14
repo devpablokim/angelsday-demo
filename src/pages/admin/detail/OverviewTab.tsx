@@ -1,5 +1,6 @@
 import { activeCancellation } from '@shared/contract';
 import { formatDateTime, won } from '@shared/dates';
+import { RELATION_OTHER } from '@shared/relations';
 import { calendarName, eventConfig } from '@shared/eventTypes';
 import * as ops from '@shared/ops';
 import { calcQuote, expectedRevenue, paidAmount } from '@shared/quote';
@@ -8,8 +9,9 @@ import type { Booking, HallId, PaymentMethod } from '@shared/types';
 import { HALLS } from '@shared/venue';
 import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../../../components/Icon';
+import { RelationPicker } from '../../../components/RelationPicker';
 import { Counter, Sheet } from '../../../components/ui';
-import { useBookings, useCatalog, useToday } from '../../../data/hooks';
+import { useAdmin, useBookings, useCatalog, useToday } from '../../../data/hooks';
 import { useSaveBooking } from '../adminUtils';
 import { CancelContractSheet, RestoreContractSheet } from './ContractCancel';
 
@@ -39,7 +41,10 @@ export function OverviewTab({ booking: b }: { booking: Booking }) {
   const totals = b.quote ? calcQuote(b.quote) : undefined;
   const paid = paidAmount(b);
 
+  const admin = useAdmin();
   const [form, setForm] = useState(() => toForm(b));
+  // 변경 사유 — 변경 내역에 함께 남깁니다 (선택)
+  const [changeReason, setChangeReason] = useState('');
   // 다른 예약에 지정된 담당자 목록 — 이름을 고르면 연락처도 채워집니다
   const all = useBookings();
   const managers = useMemo(() => {
@@ -58,27 +63,38 @@ export function OverviewTab({ booking: b }: { booking: Booking }) {
   const hasContract = !!b.contract?.versions.length;
   const contractCancelled = !!activeCancellation(b);
   const [contractSheet, setContractSheet] = useState<'' | 'cancel' | 'restore'>('');
+  // 고객 취소 요청 — 취소 처리 또는 상담 후 진행(답변)
+  const cancelReq = ops.openCancelRequest(b);
+  const [keepOpen, setKeepOpen] = useState(false);
+  const [keepReply, setKeepReply] = useState('');
+  const staffName = admin?.name || admin?.email || '관리자';
+  function startCancel() {
+    if (hasContract && !contractCancelled) setContractSheet('cancel');
+    else {
+      if (cancelReq && !reason) setReason(`고객 요청 — ${cancelReq.reason}`);
+      setCancelOpen(true);
+    }
+  }
 
   async function saveInfo() {
-    const changed: string[] = [];
-    if (form.date !== b.date || form.time !== b.time) changed.push(`일시 ${form.date} ${form.time}`);
-    if (form.hallId !== (b.hallId ?? '')) changed.push(`홀 변경`);
-    if (form.guests !== b.guests) changed.push(`인원 ${form.guests}명`);
-    let next: Booking = {
+    const relation = form.relation.trim() && form.relation !== RELATION_OTHER ? form.relation.trim() : undefined;
+    const next: Booking = {
       ...b,
       date: form.date,
       time: form.time,
       hallId: cfg.usesHall ? ((form.hallId || undefined) as HallId | undefined) : undefined,
       location: cfg.usesHall ? b.location : form.location,
       guests: form.guests,
-      customer: { name: form.name, phone: form.phone, email: form.email },
+      customer: { name: form.name, phone: form.phone, email: form.email, ...(relation ? { relation } : {}) },
       manager: form.managerName ? { name: form.managerName, phone: form.managerPhone } : undefined,
       adminMemo: form.adminMemo,
       calendarTitle: form.calendarTitle.trim() || undefined,
       requirements: { ...b.requirements, ...(cfg.usesHall && form.hallId ? { hallId: form.hallId } : {}), ...(!cfg.usesHall ? { location: form.location } : {}), guestsAdult: Math.max(1, form.guests - Number(b.requirements.guestsKids ?? 0)) },
     };
-    next = ops.log(next, 'admin', 'edit', changed.length ? `예약 정보 변경: ${changed.join(', ')}` : '예약 기본 정보 수정', changed.length === 0);
-    await save(next, '기본 정보를 저장했어요.');
+    // 예약자 · 인원 · 일시 · 홀 등이 바뀌면 변경 전 → 후와 로그인한 담당자를 변경 내역에 남깁니다
+    const recorded = ops.recordChanges(b, next, { by: 'admin', who: admin?.name || admin?.email || '관리자', reason: changeReason });
+    const final = recorded === next ? ops.log(next, 'admin', 'edit', '예약 기본 정보 수정 (메모 등)', true) : recorded;
+    if (await save(final, '기본 정보를 저장했어요.')) setChangeReason('');
   }
 
   const depositAmount = totals?.deposit ?? 0;
@@ -87,6 +103,27 @@ export function OverviewTab({ booking: b }: { booking: Booking }) {
   return (
     <div className="detail-grid">
       <div className="stack gap-16">
+        {cancelReq && !b.cancelledAt && (
+          <section className="card cancel-request">
+            <div className="row gap-8 wrap">
+              <span className="badge badge--error">고객 취소 요청</span>
+              <span className="caption">{formatDateTime(cancelReq.at)}</span>
+            </div>
+            <p className="body-md text-ink mt-12">“{cancelReq.reason}”</p>
+            <p className="caption mt-8">고객은 요청만 남겼어요. 통화로 확인한 뒤 취소(계약 취소 · 위약금 · 환불 기록)하거나, 취소하지 않고 진행하면 답변을 남겨 주세요.</p>
+            <div className="row gap-8 wrap mt-16">
+              <button className="btn btn--danger btn--sm" onClick={startCancel}>
+                취소 처리하기
+              </button>
+              <button className="btn btn--secondary btn--sm" onClick={() => setKeepOpen(true)}>
+                취소하지 않고 진행
+              </button>
+              <a className="btn btn--ghost btn--sm" href={`tel:${b.customer.phone}`}>
+                <Icon name="phone" size={14} /> {b.customer.phone}
+              </a>
+            </div>
+          </section>
+        )}
         <section className="card card--gold">
           <div className="overline">STATUS</div>
           <div className="title-md mt-8">
@@ -168,7 +205,7 @@ export function OverviewTab({ booking: b }: { booking: Booking }) {
                 </span>
               </button>
             ) : (
-              <button className="quick-action quick-action--danger" onClick={() => (hasContract && !contractCancelled ? setContractSheet('cancel') : setCancelOpen(true))}>
+              <button className="quick-action quick-action--danger" onClick={startCancel}>
                 <Icon name="close" />
                 <span className="stack">
                   <b>예약 취소</b>
@@ -221,6 +258,10 @@ export function OverviewTab({ booking: b }: { booking: Booking }) {
             <span className="field__label">고객 이름</span>
             <input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </label>
+          <div className="field">
+            <span className="field__label">예약하신 분</span>
+            <RelationPicker eventType={b.eventType} value={form.relation} onChange={(relation) => setForm({ ...form, relation })} size="sm" />
+          </div>
           <label className="field">
             <span className="field__label">연락처</span>
             <input className="input" type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
@@ -264,6 +305,14 @@ export function OverviewTab({ booking: b }: { booking: Booking }) {
           <span className="field__label">관리자 메모 (고객에게 보이지 않아요)</span>
           <textarea className="textarea" value={form.adminMemo} onChange={(e) => setForm({ ...form, adminMemo: e.target.value })} placeholder="VIP, 특이사항, 정산 메모 등" />
         </label>
+        {dirty && (
+          <label className="field mt-16">
+            <span className="field__label">변경 사유 (변경 내역에 남아요)</span>
+            <input className="input" value={changeReason} onChange={(e) => setChangeReason(e.target.value)} placeholder="예) 신부 어머니 전화 — 하객 20명 추가" maxLength={200} />
+            <span className="field__hint">저장하면 바뀐 칸의 변경 전 → 후와 담당자({admin?.name || '로그인한 관리자'})가 함께 기록돼요.</span>
+          </label>
+        )}
+        <ChangeLogList booking={b} />
       </section>
 
       <Sheet
@@ -300,7 +349,7 @@ export function OverviewTab({ booking: b }: { booking: Booking }) {
             className="btn btn--danger btn--block"
             disabled={!reason.trim()}
             onClick={async () => {
-              if (await save(ops.cancelBooking(b, reason.trim()), '예약을 취소 처리했어요.')) {
+              if (await save(ops.cancelBooking(b, reason.trim(), staffName), '예약을 취소 처리했어요.')) {
                 setCancelOpen(false);
                 setReason('');
               }
@@ -314,6 +363,30 @@ export function OverviewTab({ booking: b }: { booking: Booking }) {
         <label className="field mt-16">
           <span className="field__label">취소 사유</span>
           <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="예) 고객 요청 — 일정 변경" />
+        </label>
+      </Sheet>
+      <Sheet
+        open={keepOpen}
+        onClose={() => setKeepOpen(false)}
+        title="취소하지 않고 진행"
+        footer={
+          <button
+            className="btn btn--primary btn--block"
+            onClick={async () => {
+              if (await save(ops.answerCancelRequest(b, 'declined', keepReply, staffName), '취소 요청에 답변했어요. 행사는 그대로 진행돼요.')) {
+                setKeepOpen(false);
+                setKeepReply('');
+              }
+            }}
+          >
+            답변 남기고 요청 닫기
+          </button>
+        }
+      >
+        <p className="body-sm">고객과 상담해 행사를 그대로 진행하기로 했다면 답변을 남겨 주세요. 고객 페이지의 행사 기록에 보여요.</p>
+        <label className="field mt-16">
+          <span className="field__label">고객에게 보일 답변</span>
+          <textarea className="textarea" rows={3} value={keepReply} onChange={(e) => setKeepReply(e.target.value)} placeholder="예) 통화로 날짜를 3월 14일로 옮기기로 했어요. 그대로 진행할게요." />
         </label>
       </Sheet>
       <CancelContractSheet open={contractSheet === 'cancel'} onClose={() => setContractSheet('')} booking={b} />
@@ -330,6 +403,7 @@ function toForm(b: Booking) {
     location: b.location ?? '',
     guests: b.guests,
     name: b.customer.name,
+    relation: b.customer.relation ?? '',
     phone: b.customer.phone,
     email: b.customer.email,
     managerName: b.manager?.name ?? '',
@@ -337,4 +411,48 @@ function toForm(b: Booking) {
     adminMemo: b.adminMemo ?? '',
     calendarTitle: b.calendarTitle ?? '',
   };
+}
+
+/** 예약 정보 변경 내역 — 최신이 위 */
+function ChangeLogList({ booking: b }: { booking: Booking }) {
+  const [all, setAll] = useState(false);
+  const list = [...(b.changeLog ?? [])].reverse();
+  if (!list.length) return null;
+  const shown = all ? list : list.slice(0, 5);
+  return (
+    <div className="mt-24">
+      <span className="label">변경 내역 · {list.length}건</span>
+      <ul className="change-log mt-8">
+        {shown.map((c) => (
+          <li key={c.id} className="change-log__item">
+            <div className="change-log__head">
+              <span className={`badge ${c.by === 'admin' ? 'badge--outline' : 'badge--gold'}`}>{c.by === 'admin' ? '담당자' : '고객'}</span>
+              <b className="text-ink">{c.who}</b>
+              <span className="caption">{formatDateTime(c.at)}</span>
+            </div>
+            <table className="change-log__table">
+              <tbody>
+                {c.items.map((i) => (
+                  <tr key={i.key}>
+                    <th>{i.label}</th>
+                    <td className="change-log__before">{i.before || '—'}</td>
+                    <td className="change-log__arrow" aria-label="에서">
+                      →
+                    </td>
+                    <td className="change-log__after">{i.after || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {c.reason && <p className="caption change-log__reason">사유 · {c.reason}</p>}
+          </li>
+        ))}
+      </ul>
+      {list.length > 5 && (
+        <button className="btn btn--ghost btn--sm mt-8" onClick={() => setAll(!all)}>
+          {all ? '접기' : `이전 내역 ${list.length - 5}건 더 보기`}
+        </button>
+      )}
+    </div>
+  );
 }

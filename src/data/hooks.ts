@@ -1,7 +1,7 @@
 import { DEFAULT_CATALOG } from '@shared/catalog';
 import { todayKST } from '@shared/dates';
 import { enabledMap } from '@shared/emailRules';
-import type { Booking, CalendarEntry, Catalog } from '@shared/types';
+import type { AdminDocs, Booking, CalendarEntry, Catalog } from '@shared/types';
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { AdminUser, DataStore } from './store';
 
@@ -61,6 +61,14 @@ export function useEmailRules(): Record<string, boolean> {
 }
 
 /** undefined = 확인 중 */
+/** 관리자 전용 문서 (직원 알림 메일 · 협력업체 목록). 불러오는 중이면 undefined */
+export function useAdminDoc<K extends keyof AdminDocs>(name: K): AdminDocs[K] | undefined {
+  const store = useStore();
+  const [d, setD] = useState<AdminDocs[K] | undefined>(undefined);
+  useEffect(() => store.listenAdminDoc(name, setD), [store, name]);
+  return d;
+}
+
 export function useAdmin(): AdminUser | null | undefined {
   const store = useStore();
   const [u, setU] = useState<AdminUser | null | undefined>(undefined);

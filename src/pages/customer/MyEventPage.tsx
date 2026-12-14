@@ -4,6 +4,7 @@ import * as ops from '@shared/ops';
 import { balancePaid, computeStep, nextAction, STEPS } from '@shared/steps';
 import type { Booking, StepNo } from '@shared/types';
 import { hallName } from '@shared/venue';
+import { customerLabel } from '@shared/relations';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { ChatBot, openChat } from '../../components/ChatBot';
@@ -14,6 +15,7 @@ import { useBooking, useStore, useToday } from '../../data/hooks';
 import { customerUrl, ENV } from '../../data/store';
 import { StepEventDay, StepPaid, StepPhotos, StepPrep } from './steps/StepAfter';
 import { ContractCard } from './ContractCard';
+import { CancelRequestCard } from './CancelRequestCard';
 import { StepQuote } from './steps/StepQuote';
 import { RequirementsSummary, StepRequirementsForm } from './steps/StepRequirements';
 import { contactPhone } from '../../data/store';
@@ -72,6 +74,7 @@ export function MyEventPage() {
             <Records booking={b} />
             <Emails booking={b} />
             <HelpCard eventType={b.eventType} />
+            <CancelRequestCard booking={b} />
           </aside>
         </div>
       </div>
@@ -187,7 +190,7 @@ function BookingInfo({ booking: b }: { booking: Booking }) {
         <dt>인원</dt>
         <dd>{b.guests}명</dd>
         <dt>예약자</dt>
-        <dd>{b.customer.name}</dd>
+        <dd>{customerLabel(b.customer)}</dd>
         <dt>담당 플래너</dt>
         <dd>{b.manager?.name ?? '배정 중'}</dd>
         {b.accessCode && (

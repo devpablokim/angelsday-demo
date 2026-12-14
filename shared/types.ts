@@ -10,6 +10,8 @@ export interface Customer {
   name: string;
   phone: string;
   email: string;
+  /** 예약하신 분과 행사 주인공의 관계 (신부 · 엄마 · 자녀 · 행사 담당자 …) */
+  relation?: string;
 }
 
 /** 헤드라인(“OOO님과 OOO님의 행복한 웨딩까지”)에 쓰이는 주인공 정보 */
@@ -148,6 +150,82 @@ export interface RevisionRequest {
   repliedAt?: ISODateTime;
 }
 
+/** 예약 정보 변경 한 칸 — 변경 전 → 후 (보이는 글자 그대로) */
+export interface ChangeItem {
+  key: string;
+  label: string;
+  before: string;
+  after: string;
+}
+
+/** 예약 정보 변경 내역 한 건 — 누가(로그인한 담당자 · 고객) 언제 왜 무엇을 바꿨는지 */
+export interface ChangeRecord {
+  id: string;
+  at: ISODateTime;
+  by: 'admin' | 'customer';
+  /** 바꾼 사람 — 관리자는 로그인한 담당자 이름, 고객은 예약자 이름 */
+  who: string;
+  reason?: string;
+  items: ChangeItem[];
+}
+
+/** 고객 취소 요청 — 고객은 요청만 하고, 실제 취소는 관리자가 처리합니다 */
+export interface CancelRequest {
+  id: string;
+  at: ISODateTime;
+  reason: string;
+  status: 'open' | 'done' | 'declined';
+  /** 관리자 답변 (철회 · 상담 내용 등) */
+  reply?: string;
+  handledAt?: ISODateTime;
+  handledBy?: string;
+}
+
+/** 고객 · 관리자가 올린 행사 자료 (식순 · 사진 · 영상 · 명단 · 도면 등). 파일은 Storage bookings/{id}/uploads/ 에 있습니다. */
+export interface UploadedFile {
+  id: string;
+  at: ISODateTime;
+  by: 'customer' | 'admin';
+  name: string;
+  /** Storage 경로 */
+  path: string;
+  size: number;
+  type: string;
+  note?: string;
+  /** 체크리스트 항목과 연결 (예: ‘식전 영상 파일 보내기’) */
+  checklistId?: string;
+  /** 관리자가 지운 자료 — 기록만 남기고 파일은 지웁니다 */
+  removedAt?: ISODateTime;
+}
+
+/** 협력업체 (꽃 · 스냅 · 사회 · 영상 · 떡 · 렌탈 …) */
+export interface Vendor {
+  id: string;
+  name: string;
+  /** 분야 */
+  field: string;
+  contact?: string;
+  phone?: string;
+  email?: string;
+  memo?: string;
+  /** 이 견적 항목(catalogKey)이 들어간 행사는 자동으로 이 업체 리스트에 들어갑니다 */
+  catalogKeys?: string[];
+}
+
+/** 직원 알림 메일 — 고객이 취소 요청 · 자료 업로드 · 인원 변경을 하면 이 주소로 알립니다 (관리자 전용 문서) */
+export interface NotifySettings {
+  emails: string[];
+  onCancel: boolean;
+  onUpload: boolean;
+  onChange: boolean;
+}
+
+/** 관리자만 읽고 쓰는 설정 문서 (Firestore adminData/{name}) */
+export interface AdminDocs {
+  notify: NotifySettings;
+  vendors: { list: Vendor[] };
+}
+
 /** 계약서 양식 — 엔젤스데이 엑셀 계약서 4종 (public/contracts/*.xlsx) */
 export type ContractTemplateId = 'dol' | 'birthday' | 'wedding' | 'banquet';
 
@@ -255,6 +333,15 @@ export interface Booking {
 
   /** 계약서 (판별 보관 · 변경 기록) */
   contract?: BookingContract;
+
+  /** 예약 정보 변경 내역 (뒤에 추가만) */
+  changeLog?: ChangeRecord[];
+  /** 고객 취소 요청 */
+  cancelRequests?: CancelRequest[];
+  /** 고객 · 관리자가 올린 자료 */
+  uploads?: UploadedFile[];
+  /** 이 행사에 함께하는 협력업체 (자동 연결 외에 직접 지정한 업체) */
+  vendorIds?: string[];
 
   timeline: TimelineEntry[];
   emails: EmailLog[];

@@ -6,6 +6,7 @@ import { useStore } from '../../data/hooks';
 import { ENV } from '../../data/store';
 import { EVENT_TYPES } from '@shared/eventTypes';
 import { BUSINESS_UNITS } from '@shared/units';
+import { NotifyCard } from './NotifyCard';
 
 export function SettingsPage() {
   const store = useStore();
@@ -39,6 +40,7 @@ export function SettingsPage() {
             ))}
           </ul>
         </section>
+        <NotifyCard />
         <section className="card">
           <div className="title-md">데이터 모드</div>
           <div className="mode-badge mt-16">

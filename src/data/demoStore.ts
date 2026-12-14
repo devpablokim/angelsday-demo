@@ -3,14 +3,16 @@ import { publicEntryFromBooking } from '@shared/calendar';
 import { localBotReply } from '@shared/chatFaq';
 import { DEFAULT_CATALOG, withDefaultItems } from '@shared/catalog';
 import { dueEmails, EMAIL_RULES, enabledMap, renderEmail, withEmailLog } from '@shared/emailRules';
+import { uploadPath, withAdminDefaults } from '@shared/adminDocs';
 import { normalizeCode } from '@shared/ids';
 import * as ops from '@shared/ops';
 import { calcQuote } from '@shared/quote';
-import type { Booking, CalendarEntry, Catalog } from '@shared/types';
+import type { AdminDocs, Booking, CalendarEntry, Catalog } from '@shared/types';
 import { buildSeed } from './seed';
 import { customerUrl, ENV, type AdminUser, type DataStore } from './store';
 
 const KEY = 'angelsday.demo.v6';
+const FILES_KEY = 'angelsday.demo.files';
 const ADMIN_KEY = 'angelsday.demo.admin';
 
 interface DemoState {
@@ -18,6 +20,7 @@ interface DemoState {
   calendar: CalendarEntry[];
   catalog: Catalog;
   emailRules: Record<string, boolean>;
+  adminDocs?: Partial<AdminDocs>;
   seededAt: string;
 }
 
@@ -137,6 +140,23 @@ export function createDemoStore(): DataStore {
     ...state.calendar.map((e) => ({ ...e, note: undefined })),
   ];
 
+  // 데모 자료 파일 — 메모리에 두고, 작은 파일(1.5MB 이하)은 다른 탭에서도 보이게 localStorage 에도 보관
+  const files = new Map<string, string>();
+  const storedFiles = (): Record<string, string> => {
+    try {
+      return JSON.parse(storage.getItem(FILES_KEY) ?? '{}') as Record<string, string>;
+    } catch {
+      return {};
+    }
+  };
+  const readDataUrl = (file: File) =>
+    new Promise<string>((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result));
+      r.onerror = () => reject(r.error);
+      r.readAsDataURL(file);
+    });
+
   const currentAdmin = (): AdminUser | null => {
     const raw = session.getItem(ADMIN_KEY);
     return raw ? (JSON.parse(raw) as AdminUser) : null;
@@ -150,6 +170,7 @@ export function createDemoStore(): DataStore {
     listenCalendar: (cb) => subscribe(publicCalendar, cb),
     listenAdminCalendar: (cb) => subscribe(() => clone(state.calendar), cb),
     listenCatalog: (cb) => subscribe(() => withDefaultItems(clone(state.catalog)), cb),
+    listenAdminDoc: (name, cb) => subscribe(() => withAdminDefaults(name, clone(state.adminDocs?.[name])), cb),
     listenEmailRules: (cb) => subscribe(() => ({ ...state.emailRules }), cb),
 
     async findBookingByCode(code) {
@@ -180,6 +201,10 @@ export function createDemoStore(): DataStore {
     },
     async saveEmailRules(enabled) {
       state = { ...state, emailRules: { ...enabled } };
+      persist();
+    },
+    async saveAdminDoc(name, d) {
+      state = { ...state, adminDocs: { ...state.adminDocs, [name]: clone(d) } };
       persist();
     },
 
@@ -248,6 +273,42 @@ export function createDemoStore(): DataStore {
       return dataUrl;
     },
 
+    async uploadFile(bookingId, file, onProgress) {
+      const path = uploadPath(bookingId, file.name);
+      // 올리는 느낌만 — 실제로는 브라우저 안에 보관
+      for (const r of [0.25, 0.6, 0.9]) {
+        onProgress?.(r);
+        await sleep(120);
+      }
+      files.set(path, URL.createObjectURL(file));
+      if (file.size <= 1.5 * 1024 * 1024) {
+        try {
+          storage.setItem(FILES_KEY, JSON.stringify({ ...storedFiles(), [path]: await readDataUrl(file) }));
+        } catch {
+          /* 저장 공간 부족 — 이 탭에서만 보입니다 */
+        }
+      }
+      onProgress?.(1);
+      return path;
+    },
+    async fileUrl(path) {
+      const url = files.get(path) ?? storedFiles()[path];
+      if (!url) throw new Error('데모 모드에서는 큰 파일이 새로고침하면 사라져요. 실제 운영에서는 그대로 보관돼요.');
+      return url;
+    },
+    async deleteFile(path) {
+      const url = files.get(path);
+      if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
+      files.delete(path);
+      const rest = storedFiles();
+      delete rest[path];
+      try {
+        storage.setItem(FILES_KEY, JSON.stringify(rest));
+      } catch {
+        /* 무시 */
+      }
+    },
+
     onAdminChange(cb) {
       adminListeners.add(cb);
       queueMicrotask(() => cb(currentAdmin()));
@@ -267,6 +328,8 @@ export function createDemoStore(): DataStore {
 
     resetDemo() {
       state = fresh();
+      files.clear();
+      storage.removeItem(FILES_KEY);
       persist();
     },
   };

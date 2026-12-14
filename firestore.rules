@@ -63,7 +63,8 @@ service cloud.firestore {
         return after.diff(before).affectedKeys().hasOnly([
             'requirements', 'requirementsSubmittedAt', 'guests', 'hallId', 'location',
             'adjustRequests', 'checklist', 'timeline', 'prepStartedAt', 'updatedAt',
-            'transferNotice', 'revisionRequests', 'contract'
+            'transferNotice', 'revisionRequests', 'contract',
+            'changeLog', 'cancelRequests', 'uploads'
           ])
           && !('cancelledAt' in before)
           && after.requirements is map && after.requirements.size() <= 80
@@ -77,6 +78,9 @@ service cloud.firestore {
           && appendOnly(before.get('revisionRequests', []), after.get('revisionRequests', []), 1)
           && newRevisionIsOpen(before.get('revisionRequests', []), after.get('revisionRequests', []))
           && contractConfirmOnly(before, after)
+          && newChangeByCustomer(before.get('changeLog', []), after.get('changeLog', []))
+          && newCancelRequestIsOpen(before.get('cancelRequests', []), after.get('cancelRequests', []))
+          && newUploadByCustomer(before.get('uploads', []), after.get('uploads', []))
           // 준비 시작은 예약금 결제 이후에만 (결제는 서버가 기록)
           && (!('prepStartedAt' in after) || before.payments.size() > 0);
       }
@@ -132,6 +136,32 @@ service cloud.firestore {
             && b[b.size() - 1].mediaIds is list && b[b.size() - 1].mediaIds.size() <= 60);
       }
 
+      // 변경 내역: 고객은 자기 변경(필요사항 다시 제출로 인원 · 홀이 바뀐 것)만 한 건씩 추가
+      function newChangeByCustomer(a, b) {
+        return appendOnly(a, b, 1)
+          && (b.size() == a.size()
+            || (b[b.size() - 1].by == 'customer' && !('reason' in b[b.size() - 1])
+              && b[b.size() - 1].items is list && b[b.size() - 1].items.size() <= 20));
+      }
+
+      // 취소 요청: 고객은 열린 요청을 한 건씩 추가만 (처리 · 답변은 관리자)
+      function newCancelRequestIsOpen(a, b) {
+        return appendOnly(a, b, 1)
+          && (b.size() == a.size()
+            || (b[b.size() - 1].status == 'open' && !('reply' in b[b.size() - 1]) && !('handledAt' in b[b.size() - 1])
+              && str(b[b.size() - 1].reason, 1000)));
+      }
+
+      // 자료 업로드: 고객은 자기 폴더(bookings/{id}/uploads/)의 파일 기록을 한 건씩 추가만 (삭제는 관리자)
+      function newUploadByCustomer(a, b) {
+        return appendOnly(a, b, 1)
+          && (b.size() == a.size()
+            || (b[b.size() - 1].by == 'customer' && !('removedAt' in b[b.size() - 1])
+              && str(b[b.size() - 1].name, 200)
+              && b[b.size() - 1].path is string && b[b.size() - 1].path.matches('^bookings/' + bookingId + '/uploads/[^/]+$')
+              && b[b.size() - 1].size is int));
+      }
+
       function newAdjustIsOpen(a, b) {
         return b.size() == a.size()
           || (b[b.size() - 1].status == 'open' && !('reply' in b[b.size() - 1]) && str(b[b.size() - 1].message, 1000));
@@ -170,6 +200,11 @@ service cloud.firestore {
     match /settings/{docId} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    // ── 관리자 전용 설정: 직원 알림 메일 주소 · 협력업체 연락처 (개인정보라 공개 settings 와 분리) ──
+    match /adminData/{docId} {
+      allow read, write: if isAdmin();
     }
 
     // ── 메일 큐(Trigger Email 확장) · 발송 중복 방지 마커: 서버 전용 ──

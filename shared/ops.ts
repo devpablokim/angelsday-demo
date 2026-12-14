@@ -4,12 +4,16 @@ import { defaultRequirements, eventConfig, honoreesFromForm } from './eventTypes
 import { accessCode, bookingToken, receiptNo, uid } from './ids';
 import { generatePrep, refreshChecklist } from './prepTemplates';
 import { activeCancellation, contractDiff, contractTemplate } from './contract';
+import { changeSummary, diffBooking } from './changes';
 import { calcQuote } from './quote';
 import type {
   Actor,
   AdjustRequest,
   Booking,
+  CancelRequest,
+  ChangeRecord,
   ChecklistItem,
+  Customer,
   ChecklistKind,
   ContractCancellation,
   ContractChange,
@@ -45,13 +49,26 @@ export function log(b: Booking, actor: Actor, type: string, message: string, int
   return { ...b, updatedAt: nowIso(), timeline: [...b.timeline, { id: uid('tl'), at: nowIso(), actor, type, message, internal }] };
 }
 
+/**
+ * 예약 정보 변경 기록 — 바뀐 칸(변경 전 → 후)이 있으면 변경 내역 한 건과 타임라인 한 줄을 남깁니다.
+ * who: 관리자는 로그인한 담당자 이름, 고객은 예약자 이름.
+ */
+export function recordChanges(before: Booking, after: Booking, meta: { by: ChangeRecord['by']; who: string; reason?: string }): Booking {
+  const items = diffBooking(before, after);
+  if (!items.length) return after;
+  const rec: ChangeRecord = { id: uid('chg'), at: nowIso(), by: meta.by, who: meta.who.trim() || (meta.by === 'admin' ? '관리자' : '고객'), items };
+  if (meta.reason?.trim()) rec.reason = meta.reason.trim();
+  const next = { ...after, changeLog: [...(before.changeLog ?? []), rec] };
+  return log(next, meta.by, 'change', `예약 정보 변경 — ${changeSummary(items)}`);
+}
+
 export interface InquiryInput {
   eventType: EventType;
   date: string;
   time: string;
   hallId?: HallId;
   guests: number;
-  customer: { name: string; phone: string; email: string };
+  customer: Customer;
   honoreeValues: Requirements;
   memo?: string;
   source?: Booking['source'];
@@ -98,7 +115,7 @@ export function saveRequirements(b: Booking, req: Requirements): Booking {
   return { ...b, requirements: req, updatedAt: nowIso() };
 }
 
-export function submitRequirements(b: Booking, req: Requirements, actor: Actor = 'customer'): Booking {
+export function submitRequirements(b: Booking, req: Requirements, actor: Actor = 'customer', who?: string): Booking {
   const adults = Number(req.guestsAdult ?? b.guests) || b.guests;
   const kids = Number(req.guestsKids ?? 0) || 0;
   const hallId = (req.hallId as HallId | undefined) ?? b.hallId;
@@ -111,7 +128,9 @@ export function submitRequirements(b: Booking, req: Requirements, actor: Actor =
     location: b.eventType === 'catering' ? String(req.location ?? b.location ?? '') : b.location,
     requirementsSubmittedAt: nowIso(),
   };
-  return log(next, actor, 'requirements', resubmit ? '필요사항을 수정해 다시 제출했어요' : `필요사항 제출 완료 (총 ${adults + kids}명)`);
+  const logged = log(next, actor, 'requirements', resubmit ? '필요사항을 수정해 다시 제출했어요' : `필요사항 제출 완료 (총 ${adults + kids}명)`);
+  // 다시 제출하면서 인원 · 홀 · 장소가 바뀌면 변경 내역에도 남깁니다
+  return resubmit ? recordChanges(b, logged, { by: actor === 'admin' ? 'admin' : 'customer', who: who ?? (actor === 'admin' ? '관리자' : b.customer.name) }) : logged;
 }
 
 export function reopenRequirements(b: Booking): Booking {
@@ -226,8 +245,39 @@ export function releasePhotos(b: Booking, release: boolean): Booking {
   return log({ ...b, photosReleasedAt: release ? nowIso() : undefined }, 'admin', 'photos', release ? `행사 사진 ${b.photos.length}장 공개` : '행사 사진 비공개 전환');
 }
 
-export function cancelBooking(b: Booking, reason: string): Booking {
-  return log({ ...b, cancelledAt: nowIso() }, 'admin', 'cancel', `예약 취소 — ${reason}`);
+export function cancelBooking(b: Booking, reason: string, by = '관리자'): Booking {
+  return log({ ...closeCancelRequests(b, 'done', by), cancelledAt: nowIso() }, 'admin', 'cancel', `예약 취소 — ${reason}`);
+}
+
+// ───────── 고객 취소 요청 ─────────
+// 고객은 취소를 직접 할 수 없고 요청만 남깁니다 → 담당자에게 알림 → 관리자에서 취소(계약 취소 · 환불)하거나 답변합니다.
+
+export function openCancelRequest(b: Booking): CancelRequest | undefined {
+  return (b.cancelRequests ?? []).find((r) => r.status === 'open');
+}
+
+export function requestCancel(b: Booking, reason: string): Booking {
+  if (b.cancelledAt) throw new Error('이미 취소된 예약이에요.');
+  if (openCancelRequest(b)) throw new Error('이미 취소 요청이 접수되어 있어요. 담당자가 곧 연락드릴게요.');
+  const r: CancelRequest = { id: uid('cr'), at: nowIso(), reason: reason.trim(), status: 'open' };
+  return log({ ...b, cancelRequests: [...(b.cancelRequests ?? []), r] }, 'customer', 'cancel_request', `취소를 요청했어요 — ${r.reason}`);
+}
+
+/** 열린 취소 요청을 처리 완료(done) 또는 유지(declined — 상담 후 행사 진행)로 닫습니다 */
+export function answerCancelRequest(b: Booking, status: 'done' | 'declined', reply: string, by: string): Booking {
+  const open = openCancelRequest(b);
+  if (!open) throw new Error('열린 취소 요청이 없어요.');
+  const next = closeCancelRequests(b, status, by, reply);
+  return log(next, 'admin', 'cancel_request', status === 'done' ? `취소 요청 처리 완료${reply.trim() ? ` — ${reply.trim()}` : ''}` : `취소 요청 답변 — ${reply.trim() || '상담 후 행사를 그대로 진행해요'}`);
+}
+
+function closeCancelRequests(b: Booking, status: 'done' | 'declined', by: string, reply?: string): Booking {
+  if (!openCancelRequest(b)) return b;
+  const at = nowIso();
+  return {
+    ...b,
+    cancelRequests: (b.cancelRequests ?? []).map((r) => (r.status === 'open' ? { ...r, status, handledAt: at, handledBy: by, ...(reply?.trim() ? { reply: reply.trim() } : {}) } : r)),
+  };
 }
 
 export function isPast(b: Booking, today = todayKST()): boolean {
@@ -299,7 +349,7 @@ export function cancelContract(b: Booking, input: ContractCancelInput): Booking 
   if (activeCancellation(b)) throw new Error('이미 취소된 계약이에요.');
   const record: ContractCancellation = { id: uid('ccl'), at: nowIso(), kind: 'cancel', ...input, rule: input.rule ?? '' };
   const next: Booking = {
-    ...b,
+    ...closeCancelRequests(b, 'done', input.staff),
     ...(input.withBooking ? { cancelledAt: record.at } : {}),
     contract: { ...b.contract, cancellations: [...(b.contract.cancellations ?? []), record] },
   };

@@ -9,10 +9,12 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { FieldInput } from '../../components/FieldInput';
 import { Icon } from '../../components/Icon';
+import { RelationPicker } from '../../components/RelationPicker';
 import { Counter, Empty, EventBadge, PageLoading, Sheet, useToast } from '../../components/ui';
 import { useCatalog, useStore, useToday } from '../../data/hooks';
 import { errorMessage, lastActivity } from './adminUtils';
 import { unitInfo } from '@shared/units';
+import { customerLabel, RELATION_OTHER } from '@shared/relations';
 import { UnitSwitch, UnitTag, useAdminUnit, useUnitBookings } from './unit';
 
 export function StepMini({ step, cancelled, days }: { step: StepNo; cancelled?: boolean; days?: number }) {
@@ -171,7 +173,7 @@ export function BookingsPage() {
                           <b className="text-ink">{honoreeLabel(b.eventType, b.honorees)}</b>
                         </span>
                         <span className="caption">
-                          {b.customer.name} · {b.customer.phone}
+                          {customerLabel(b.customer)} · {b.customer.phone}
                           {b.accessCode && <span className="code-text"> · {b.accessCode}</span>}
                           {b.source !== 'web' && (
                             <span className="badge badge--outline" style={{ marginLeft: 6 }}>
@@ -230,7 +232,7 @@ export function BookingsPage() {
                   </div>
                   <div className="row between mt-8">
                     <span className="caption">
-                      {b.customer.name}
+                      {customerLabel(b.customer)}
                       {b.accessCode && <span className="code-text"> · {b.accessCode}</span>}
                     </span>
                     <span className="price">
@@ -260,7 +262,7 @@ function NewBookingSheet({ open, onClose }: { open: boolean; onClose: () => void
   const [time, setTime] = useState(TIME_SLOTS[1].time);
   const [hallId, setHallId] = useState<HallId>('lovely');
   const [guests, setGuests] = useState(60);
-  const [customer, setCustomer] = useState({ name: '', phone: '', email: '' });
+  const [customer, setCustomer] = useState({ name: '', phone: '', email: '', relation: '' });
   const [hv, setHv] = useState<Requirements>({});
   const [memo, setMemo] = useState('');
   const [source, setSource] = useState<Booking['source']>('phone');
@@ -284,7 +286,12 @@ function NewBookingSheet({ open, onClose }: { open: boolean; onClose: () => void
         time,
         hallId: cfg.usesHall ? hallId : undefined,
         guests,
-        customer,
+        customer: {
+          name: customer.name.trim(),
+          phone: customer.phone.trim(),
+          email: customer.email.trim(),
+          ...(customer.relation && customer.relation !== RELATION_OTHER ? { relation: customer.relation.trim() } : {}),
+        },
         honoreeValues: values,
         memo,
         source,
@@ -308,7 +315,16 @@ function NewBookingSheet({ open, onClose }: { open: boolean; onClose: () => void
           <span className="field__label">행사 종류</span>
           <div className="row wrap gap-8">
             {unitTypes.map((t) => (
-              <button type="button" key={t} className="chip chip--sm" aria-pressed={eventType === t} onClick={() => setEventType(t)}>
+              <button
+                type="button"
+                key={t}
+                className="chip chip--sm"
+                aria-pressed={eventType === t}
+                onClick={() => {
+                  setEventType(t);
+                  setCustomer((c) => ({ ...c, relation: '' }));
+                }}
+              >
                 {EVENT_TYPES[t].label}
               </button>
             ))}
@@ -379,6 +395,10 @@ function NewBookingSheet({ open, onClose }: { open: boolean; onClose: () => void
             <span className="field__label">이메일</span>
             <input className="input" type="email" value={customer.email} onChange={(e) => setCustomer({ ...customer, email: e.target.value })} placeholder="안내 메일 수신용" />
           </label>
+          <div className="field span-2">
+            <span className="field__label">예약하신 분</span>
+            <RelationPicker eventType={eventType} value={customer.relation} onChange={(relation) => setCustomer({ ...customer, relation })} size="sm" />
+          </div>
         </div>
         <label className="field">
           <span className="field__label">상담 메모</span>

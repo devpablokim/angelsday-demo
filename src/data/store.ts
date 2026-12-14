@@ -1,5 +1,5 @@
 import { VENUE } from '@shared/venue';
-import type { Booking, CalendarEntry, Catalog, PaymentMethod } from '@shared/types';
+import type { AdminDocs, Booking, CalendarEntry, Catalog, PaymentMethod } from '@shared/types';
 
 export type Unsubscribe = () => void;
 
@@ -28,6 +28,8 @@ export interface DataStore {
   listenAdminCalendar(cb: (entries: CalendarEntry[]) => void): Unsubscribe; // 관리자 수동 일정 (프로모션·외부 예약·휴무)
   listenCatalog(cb: (c: Catalog) => void): Unsubscribe;
   listenEmailRules(cb: (enabled: Record<string, boolean>) => void): Unsubscribe;
+  /** 관리자 전용 문서 — 직원 알림 메일 · 협력업체 목록 */
+  listenAdminDoc<K extends keyof AdminDocs>(name: K, cb: (d: AdminDocs[K]) => void): Unsubscribe;
 
   /** 예약 비밀번호 → 예약 ID (없으면 null) */
   findBookingByCode(code: string): Promise<string | null>;
@@ -39,6 +41,7 @@ export interface DataStore {
   deleteCalendarEntry(id: string): Promise<void>;
   saveCatalog(c: Catalog): Promise<void>;
   saveEmailRules(enabled: Record<string, boolean>): Promise<void>;
+  saveAdminDoc<K extends keyof AdminDocs>(name: K, d: AdminDocs[K]): Promise<void>;
 
   // 서버 동작
   payDeposit(bookingId: string, method: PaymentMethod): Promise<void>;
@@ -46,6 +49,11 @@ export interface DataStore {
   sendEmailNow(bookingId: string, ruleId: string): Promise<void>;
   runEmailScheduler(): Promise<number>;
   uploadPhoto(bookingId: string, file: File): Promise<string>;
+  /** 행사 자료 올리기 (고객 · 관리자) — Storage 경로(bookings/{id}/uploads/…)를 돌려줍니다 */
+  uploadFile(bookingId: string, file: File, onProgress?: (ratio: number) => void): Promise<string>;
+  /** 올린 자료 내려받기 주소 */
+  fileUrl(path: string): Promise<string>;
+  deleteFile(path: string): Promise<void>;
 
   // 관리자 인증
   onAdminChange(cb: (u: AdminUser | null) => void): Unsubscribe;

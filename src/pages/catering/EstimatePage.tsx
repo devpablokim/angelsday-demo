@@ -2,11 +2,13 @@ import { itemByKey } from '@shared/catalog';
 import { addDays, formatDate, todayKST, won } from '@shared/dates';
 import { headlinePlain } from '@shared/eventTypes';
 import * as ops from '@shared/ops';
+import { RELATION_OTHER } from '@shared/relations';
 import { buildQuoteLines, CATERING_BASE_HOURS, cateringHours, lineAmount } from '@shared/quote';
 import type { Booking, QuoteLine, Requirements } from '@shared/types';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Icon } from '../../components/Icon';
+import { RelationPicker } from '../../components/RelationPicker';
 import { copyText, PageLoading, useToast } from '../../components/ui';
 import { CATERING_PHONE, PROCESS } from '../../content/catering';
 import { useBooking, useCatalog, useStore } from '../../data/hooks';
@@ -53,6 +55,7 @@ interface Form {
   organization: string;
   eventName: string;
   name: string;
+  relation: string;
   phone: string;
   email: string;
   requests: string;
@@ -128,6 +131,7 @@ export function EstimatePage() {
     organization: '',
     eventName: '',
     name: '',
+    relation: '',
     phone: '',
     email: '',
     requests: '',
@@ -187,7 +191,7 @@ export function EstimatePage() {
         date: f.date,
         time: `${pad(f.start)}:00`,
         guests: f.guests,
-        customer: { name: f.name.trim(), phone: f.phone.trim(), email: f.email.trim() },
+        customer: { name: f.name.trim(), phone: f.phone.trim(), email: f.email.trim(), ...(f.relation && f.relation !== RELATION_OTHER ? { relation: f.relation.trim() } : {}) },
         honoreeValues: { organization: f.organization.trim(), eventName: f.eventName.trim() || option?.label || '케이터링 행사', location: f.location.trim() },
         memo,
         source: 'web',
@@ -447,6 +451,10 @@ export function EstimatePage() {
                 <input className="input" type="email" value={f.email} onChange={(e) => set('email', e.target.value)} autoComplete="email" />
                 {err('email')}
               </label>
+              <div className="field span-2">
+                <span className="field__label">신청하시는 분</span>
+                <RelationPicker eventType="catering" value={f.relation} onChange={(v) => set('relation', v)} size="sm" />
+              </div>
             </div>
             <label className="field">
               <span className="field__label">요청 사항</span>

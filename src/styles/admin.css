@@ -439,3 +439,15 @@ label.btn { cursor: pointer; }
   body.printing-week .wk-item { break-inside: avoid; padding: 3px 5px; }
   body.printing-week .wk th, body.printing-week .wk td { border-color: #999; }
 }
+
+/* ── 예약 정보 변경 내역 ── */
+.change-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.change-log__item { border: 1px solid var(--color-hairline-soft); border-radius: var(--radius-md); padding: 12px 14px; background: var(--color-surface-card); }
+.change-log__head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+.change-log__table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+.change-log__table th { text-align: left; font-weight: 600; color: var(--color-muted); white-space: nowrap; padding: 3px 10px 3px 0; width: 1%; vertical-align: top; }
+.change-log__table td { padding: 3px 0; vertical-align: top; word-break: keep-all; overflow-wrap: anywhere; }
+.change-log__before { color: var(--color-muted); text-decoration: line-through; text-decoration-color: var(--color-hairline-strong); }
+.change-log__arrow { color: var(--color-gold-deep); padding: 3px 8px !important; width: 1%; }
+.change-log__after { color: var(--color-ink); font-weight: 600; }
+.change-log__reason { margin-top: 6px; }

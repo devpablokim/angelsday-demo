@@ -50,7 +50,9 @@ export function CancelContractSheet({ open, onClose, booking: b }: { open: boole
     setRequester(`${b.customer.name} ${b.customer.phone}`);
     setChannel('phone');
     setStaff(admin?.name || b.manager?.name || '');
-    setReason('');
+    // 고객이 남긴 취소 요청이 있으면 사유로 미리 채움
+    const req = ops.openCancelRequest(b);
+    setReason(req ? `고객 취소 요청 — ${req.reason}` : '');
     setPenalty(fmt(est.penalty));
     setRefund(fmt(est.refund));
     setWithBooking(!b.cancelledAt);

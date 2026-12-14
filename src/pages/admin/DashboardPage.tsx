@@ -93,6 +93,7 @@ export function DashboardPage() {
     const upcoming = active.filter((b) => b.date >= today).sort((a, z) => a.date.localeCompare(z.date) || a.time.localeCompare(z.time));
     const transferPending = active.filter((b) => b.transferNotice && !depositPaid(b));
     const revisionOpen = active.filter((b) => (b.revisionRequests ?? []).some((r) => r.status === 'open'));
+    const cancelOpen = active.filter((b) => (b.cancelRequests ?? []).some((r) => r.status === 'open'));
     const board = STEPS.map((st) => ({
       step: st,
       list: withStep
@@ -101,6 +102,7 @@ export function DashboardPage() {
         .sort((a, z) => z.days - a.days),
     }));
     return {
+      cancelOpen,
       transferPending,
       revisionOpen,
       board,
@@ -180,6 +182,13 @@ export function DashboardPage() {
             <div className="title-md">오늘 할 일</div>
           </div>
           <div className="todo-grid">
+            <TodoGroup
+              icon="close"
+              title="고객 취소 요청"
+              items={data.cancelOpen}
+              empty="들어온 취소 요청이 없어요."
+              render={(b) => `“${(b.cancelRequests ?? []).find((r) => r.status === 'open')?.reason ?? ''}”`}
+            />
             <TodoGroup
               icon="bank"
               title="입금 확인 대기"

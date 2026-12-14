@@ -7,13 +7,14 @@ import { useEffect, useState } from 'react';
 import { FieldInput } from '../../../components/FieldInput';
 import { Icon } from '../../../components/Icon';
 import { useToast } from '../../../components/ui';
-import { useCatalog } from '../../../data/hooks';
+import { useAdmin, useCatalog } from '../../../data/hooks';
 import { useSaveBooking } from '../adminUtils';
 
 export function RequirementsTab({ booking: b }: { booking: Booking }) {
   const cfg = eventConfig(b.eventType);
   const catalog = useCatalog();
   const save = useSaveBooking();
+  const admin = useAdmin();
   const toast = useToast();
   const [editing, setEditing] = useState(false);
   const [values, setValues] = useState<Requirements>(b.requirements);
@@ -29,7 +30,7 @@ export function RequirementsTab({ booking: b }: { booking: Booking }) {
       toast(`필수 항목을 확인해 주세요: ${missing.map((f) => f.label).join(', ')}`, 'error');
       return;
     }
-    if (await save(ops.submitRequirements(b, values, 'admin'), '필요사항을 저장했어요.')) setEditing(false);
+    if (await save(ops.submitRequirements(b, values, 'admin', admin?.name || '관리자'), '필요사항을 저장했어요.')) setEditing(false);
   }
 
   return (
