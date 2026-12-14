@@ -135,7 +135,7 @@ export function buildSeed(now: Date = new Date()): { bookings: Booking[]; calend
     b = contract(b, when(T, -33, 10, 30), 11);
     b = progress(b, 2, 2, when(T, -10, 15), { 1: '하객 동선과 휠체어 통로 반영한 배치도를 공유드렸어요.', 2: '작약·수국 중심 시안 2종 준비 중', 3: '시식 가능 일정: 다음 주 화·목 오후' });
     b = checkFirst(b, 2, when(T, -6, 21));
-    b = ops.at(when(T, -6, 21, 5), () => ops.addChecklist(b, '부케 · 부토니에 색감 결정', addDays(date, -21), 'customer'));
+    b = ops.at(when(T, -6, 21, 5), () => ops.addChecklist(b, '포토테이블에 올릴 액자 사진 챙기기', addDays(date, -21), 'customer'));
     list.push(b);
   }
 

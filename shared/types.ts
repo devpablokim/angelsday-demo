@@ -74,11 +74,15 @@ export interface PrepTask {
   updatedAt?: ISODateTime;
 }
 
+/** 체크리스트 항목 성격 — 홀과 관련해 고객이 확인할 것(confirm) · 행사 준비를 위해 보내 주실 것(prepare) */
+export type ChecklistKind = 'confirm' | 'prepare';
+
 /** 고객이 준비해야 하는 체크리스트 */
 export interface ChecklistItem {
   id: string;
   title: string;
   description?: string;
+  kind?: ChecklistKind;
   dueDate: ISODate;
   done: boolean;
   doneAt?: ISODateTime;

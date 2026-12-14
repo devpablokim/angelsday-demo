@@ -2,7 +2,7 @@
 import { formatDate, todayKST, won } from './dates';
 import { defaultRequirements, eventConfig, honoreesFromForm } from './eventTypes';
 import { accessCode, bookingToken, receiptNo, uid } from './ids';
-import { generatePrep } from './prepTemplates';
+import { generatePrep, refreshChecklist } from './prepTemplates';
 import { activeCancellation, contractDiff, contractTemplate } from './contract';
 import { calcQuote } from './quote';
 import type {
@@ -10,6 +10,7 @@ import type {
   AdjustRequest,
   Booking,
   ChecklistItem,
+  ChecklistKind,
   ContractCancellation,
   ContractChange,
   ContractTemplateId,
@@ -202,10 +203,15 @@ export function toggleChecklist(b: Booking, id: string, done: boolean, actor: Ac
   return log({ ...b, checklist }, actor, 'checklist', `[체크리스트] ${item.title} ${done ? '완료' : '완료 취소'}`);
 }
 
-export function addChecklist(b: Booking, title: string, dueDate: string, actor: Actor, description?: string): Booking {
-  const item: ChecklistItem = { id: uid('ck'), title, description, dueDate, done: false, addedBy: actor === 'customer' ? 'customer' : 'admin' };
+export function addChecklist(b: Booking, title: string, dueDate: string, actor: Actor, description?: string, kind?: ChecklistKind): Booking {
+  const item: ChecklistItem = { id: uid('ck'), title, description, ...(kind ? { kind } : {}), dueDate, done: false, addedBy: actor === 'customer' ? 'customer' : 'admin' };
   const checklist = [...b.checklist, item].sort((a, z) => a.dueDate.localeCompare(z.dueDate));
   return log({ ...b, checklist }, actor, 'checklist', `[체크리스트] 항목 추가: ${title}`);
+}
+
+/** 기본 체크리스트를 지금 템플릿(홀 관련 확인 · 준비 항목)으로 다시 맞춥니다. */
+export function resetChecklistTemplate(b: Booking): Booking {
+  return log({ ...b, checklist: refreshChecklist(b, todayKST(clock())) }, 'admin', 'checklist', '[체크리스트] 기본 항목을 지금 템플릿으로 다시 맞췄어요', true);
 }
 
 export function removeChecklist(b: Booking, id: string): Booking {

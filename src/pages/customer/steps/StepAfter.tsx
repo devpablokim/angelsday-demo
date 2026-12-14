@@ -1,6 +1,7 @@
 import { addDays, diffDays, formatDate, formatDateShort, formatDateTime, todayKST, won } from '@shared/dates';
 import { EVENT_TYPES } from '@shared/eventTypes';
 import * as ops from '@shared/ops';
+import { CHECKLIST_KIND_LABEL } from '@shared/prepTemplates';
 import { calcQuote, paidAmount } from '@shared/quote';
 import { balancePaid } from '@shared/steps';
 import type { Booking, Photo, RevisionRequest } from '@shared/types';
@@ -179,6 +180,7 @@ export function StepPrep({ booking: b }: { booking: Booking }) {
           <div>
             <span className="overline">MY CHECKLIST</span>
             <h3 className="title-md mt-8">고객님이 챙겨주세요</h3>
+            <p className="caption mt-8">홀과 관련해 확인하실 것과 행사 준비를 위해 보내 주실 것만 일정 순서로 모았어요.</p>
           </div>
           <button className="btn btn--secondary btn--sm" onClick={() => setAddOpen(true)}>
             <Icon name="plus" size={16} /> 추가
@@ -192,7 +194,10 @@ export function StepPrep({ booking: b }: { booking: Booking }) {
                 <label className="check grow">
                   <input type="checkbox" checked={c.done} onChange={(e) => toggle(c.id, e.target.checked)} />
                   <span className="list-item__body">
-                    <span className={`list-item__title ${c.done ? 'list-item__title--done' : ''}`}>{c.title}</span>
+                    <span className={`list-item__title ${c.done ? 'list-item__title--done' : ''}`}>
+                      {c.kind && <span className={`badge check-kind ${c.kind === 'confirm' ? 'badge--gold' : 'badge--outline'}`}>{CHECKLIST_KIND_LABEL[c.kind]}</span>}
+                      {c.title}
+                    </span>
                     {c.description && <span className="list-item__meta">{c.description}</span>}
                     <span className={`list-item__meta ${overdue ? 'text-error' : ''}`}>
                       {formatDateShort(c.dueDate)}까지 · {c.done ? `완료 ${c.doneAt ? formatDateTime(c.doneAt) : ''}` : dueLabel(c.dueDate, today)}
@@ -210,7 +215,7 @@ export function StepPrep({ booking: b }: { booking: Booking }) {
         <div className="stack gap-16">
           <label className="field">
             <span className="field__label">할 일</span>
-            <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="예) 부모님 한복 대여 예약" />
+            <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="예) 포토테이블에 올릴 액자 사진 챙기기" />
           </label>
           <label className="field">
             <span className="field__label">언제까지</span>

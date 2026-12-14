@@ -1,6 +1,7 @@
 import { addDays, diffDays, formatDate, formatDateTime } from '@shared/dates';
 import * as ops from '@shared/ops';
-import type { Booking } from '@shared/types';
+import { CHECKLIST_KIND_LABEL } from '@shared/prepTemplates';
+import type { Booking, ChecklistKind } from '@shared/types';
 import { useState, type FormEvent } from 'react';
 import { Icon } from '../../../components/Icon';
 import { Empty } from '../../../components/ui';
@@ -14,6 +15,7 @@ export function ChecklistTab({ booking: b }: { booking: Booking }) {
   const today = useToday();
   const [title, setTitle] = useState('');
   const [desc, setDesc] = useState('');
+  const [kind, setKind] = useState<ChecklistKind>('confirm');
   const [due, setDue] = useState(() => (addDays(b.date, -7) < today ? today : addDays(b.date, -7)));
   const done = b.checklist.filter((c) => c.done).length;
   const pct = b.checklist.length ? Math.round((done / b.checklist.length) * 100) : 0;
@@ -21,7 +23,7 @@ export function ChecklistTab({ booking: b }: { booking: Booking }) {
   async function onAdd(e: FormEvent) {
     e.preventDefault();
     if (!title.trim()) return;
-    if (await save(ops.addChecklist(b, title.trim(), due, 'admin', desc.trim() || undefined), '고객 체크리스트에 추가했어요.')) {
+    if (await save(ops.addChecklist(b, title.trim(), due, 'admin', desc.trim() || undefined, kind), '고객 체크리스트에 추가했어요.')) {
       setTitle('');
       setDesc('');
     }
@@ -33,10 +35,22 @@ export function ChecklistTab({ booking: b }: { booking: Booking }) {
         <div className="card__head">
           <div>
             <div className="title-md">고객 체크리스트</div>
-            <p className="caption">고객이 STEP 4에서 하나씩 완료해요. 완료 현황이 실시간으로 보여요.</p>
+            <p className="caption">홀과 관련해 고객이 확인할 것 · 보내 줄 것만 넣어요. 고객이 STEP 4에서 하나씩 완료하고, 완료 현황이 실시간으로 보여요.</p>
           </div>
           <span className="numeral kpi-inline">{pct}%</span>
         </div>
+        {b.checklist.some((c) => c.addedBy === 'template') && (
+          <div className="row gap-8 mb-16">
+            <button
+              className="btn btn--secondary btn--sm"
+              onClick={() => {
+                if (confirm('기본 항목을 지금 템플릿(예약 내용에 맞는 홀 관련 확인 · 준비 항목)으로 다시 맞출까요?\n같은 항목의 완료 표시와 직접 추가한 항목은 그대로 남아요.')) void save(ops.resetChecklistTemplate(b), '기본 항목을 다시 맞췄어요.');
+              }}
+            >
+              <Icon name="sparkle" size={16} /> 기본 항목 다시 맞추기
+            </button>
+          </div>
+        )}
         {b.checklist.length > 0 && (
           <div className="progress mb-16">
             <div className="progress__bar" style={{ width: `${pct}%` }} />
@@ -54,7 +68,10 @@ export function ChecklistTab({ booking: b }: { booking: Booking }) {
                     <input type="checkbox" checked={c.done} onChange={(e) => void save(ops.toggleChecklist(b, c.id, e.target.checked, 'admin'))} aria-label={`${c.title} 완료`} />
                   </label>
                   <div className="list-item__body">
-                    <div className={`list-item__title ${c.done ? 'list-item__title--done' : ''}`}>{c.title}</div>
+                    <div className={`list-item__title ${c.done ? 'list-item__title--done' : ''}`}>
+                      {c.kind && <span className={`badge check-kind ${c.kind === 'confirm' ? 'badge--gold' : 'badge--outline'}`}>{CHECKLIST_KIND_LABEL[c.kind]}</span>}
+                      {c.title}
+                    </div>
                     {c.description && <div className="caption">{c.description}</div>}
                     <div className="list-item__meta">
                       {formatDate(c.dueDate)}까지 · {BY[c.addedBy]}
@@ -75,8 +92,18 @@ export function ChecklistTab({ booking: b }: { booking: Booking }) {
         <div className="title-md">항목 추가</div>
         <label className="field">
           <span className="field__label">할 일</span>
-          <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="예) 혼주 한복 대여 일정 확인" />
+          <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="예) 폐백 음식 수량 확인" />
         </label>
+        <div className="field">
+          <span className="field__label">종류</span>
+          <div className="chip-row" role="radiogroup" aria-label="종류">
+            {(['confirm', 'prepare'] as const).map((k) => (
+              <button key={k} type="button" role="radio" aria-checked={kind === k} className={`chip chip--sm ${kind === k ? 'chip--active' : ''}`} onClick={() => setKind(k)}>
+                {k === 'confirm' ? '확인 — 홀과 정할 것' : '준비 — 보내 주실 것'}
+              </button>
+            ))}
+          </div>
+        </div>
         <label className="field">
           <span className="field__label">설명 (선택)</span>
           <input className="input" value={desc} onChange={(e) => setDesc(e.target.value)} />

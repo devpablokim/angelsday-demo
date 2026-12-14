@@ -312,6 +312,8 @@
 .list-item__body { flex: 1 1 auto; min-width: 0; }
 .list-item__title { font-size: 15px; font-weight: 600; color: var(--color-ink); line-height: 1.45; }
 .list-item__title--done { color: var(--color-muted); text-decoration: line-through; text-decoration-color: var(--color-muted-soft); }
+.check-kind { height: 20px; margin-right: 6px; vertical-align: 2px; }
+.list-item__title--done .check-kind { opacity: 0.6; }
 .list-item__meta { font-size: 13px; color: var(--color-muted); margin-top: 2px; }
 .task-status { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; }
 .task-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
