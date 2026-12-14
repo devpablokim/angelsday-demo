@@ -295,6 +295,7 @@
 
 /* ═══════════════ Callout ═══════════════ */
 .callout { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: var(--radius-lg); background: var(--color-gold-pale); border: 1px solid var(--color-hairline-gold); }
+.callout > .btn, .list-item > .btn { flex-shrink: 0; }
 .callout__icon { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--color-ink); color: var(--color-gold-light); display: grid; place-items: center; font-size: 13px; font-family: var(--font-serif-latin); font-weight: 700; }
 .callout--ink { background: var(--color-surface-ink); border-color: var(--color-surface-ink); color: var(--color-on-ink-muted); }
 .callout--ink .title-sm { color: #fff; }

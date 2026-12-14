@@ -10,6 +10,7 @@ import {
   contractDefaults,
   contractDiff,
   contractTemplate,
+  eventWhenDisplay,
   eventWhenText,
   latestContract,
   parseEventWhen,
@@ -20,12 +21,13 @@ import {
 import { formatDateTime, todayKST, won } from '@shared/dates';
 import * as ops from '@shared/ops';
 import type { Booking, ChangeChannel, ContractChange, ContractTemplateId } from '@shared/types';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ContractDownloads, ContractHistoryPdfButton } from '../../../components/ContractDocs';
 import { ContractPreview } from '../../../components/ContractPreview';
 import { Icon } from '../../../components/Icon';
 import { Sheet, useToast } from '../../../components/ui';
 import { useAdmin, useStore } from '../../../data/hooks';
+import { readFilledContract } from '../../../lib/contract/readFilled';
 import { errorMessage, useSaveBooking } from '../adminUtils';
 import { CancelContractSheet, RestoreContractSheet } from './ContractCancel';
 
@@ -60,12 +62,71 @@ export function ContractTab({ booking: b }: { booking: Booking }) {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
   const tpl = contractTemplate(templateId);
+  // 엑셀로 작성한 계약서를 올리면 그 값으로 채웁니다 (양식이 바뀌는 경우 아래 effect 가 이어받음)
+  const fileInput = useRef<HTMLInputElement>(null);
+  const pending = useRef<{ id: ContractTemplateId; values: Record<string, string> } | null>(null);
+  const [uploaded, setUploaded] = useState<{ name: string; filled: number; fromBooking: number; label: string; kept: boolean; diffs: { label: string; booking: string; excel: string }[] } | null>(
+    null,
+  );
+  const [reading, setReading] = useState(false);
 
   // 양식을 바꾸거나 판이 새로 발행되면 그 값으로 다시 시작합니다
   useEffect(() => {
-    setValues(startValues(templateId, b, staff));
+    const p = pending.current;
+    pending.current = null;
+    setValues(p && p.id === templateId ? p.values : startValues(templateId, b, staff));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [templateId, latest?.version]);
+
+  async function uploadExcel(file: File) {
+    setReading(true);
+    try {
+      const r = await readFilledContract(new Uint8Array(await file.arrayBuffer()));
+      // 엑셀에서 비어 있던 칸은 예약 정보(또는 마지막 발행본)로 채웁니다
+      const base = startValues(r.templateId, b, staff);
+      const defaults = contractDefaults(r.templateId);
+      const next = { ...base, ...r.values };
+      const fromBooking = contractTemplate(r.templateId).fields.filter((x) => x.sheet === 0 && !(x.key in r.values) && base[x.key] && base[x.key] !== defaults[x.key]).length;
+      if (r.templateId !== templateId) {
+        pending.current = { id: r.templateId, values: next };
+        setTemplateId(r.templateId);
+      } else setValues(next);
+      // 예약 정보와 다른 칸 — 예약(인원 · 일시 · 연락처)을 고쳐야 할 수도 있어요
+      const auto = contractAutoValues(r.templateId, b, { manager: b.manager?.name || staff, today: todayKST() });
+      const show = (key: string, v: string) => (key === 'eventDate' ? eventWhenDisplay(v) : v);
+      const norm = (key: string, v: string) => show(key, v).replace(/[\s,원명]/g, '');
+      const diffs = contractTemplate(r.templateId)
+        .fields.filter((x) => (x.group === '행사' || x.group === '주최자') && auto[x.key] && r.values[x.key] && norm(x.key, auto[x.key]) !== norm(x.key, r.values[x.key]))
+        .map((x) => ({ label: x.label, booking: show(x.key, auto[x.key]), excel: show(x.key, r.values[x.key]) }));
+      // 원본 엑셀은 ‘자료’ 탭에 보관
+      let kept = false;
+      try {
+        const path = await store.uploadFile(b.id, file);
+        kept = await save(
+          ops.addUpload(
+            b,
+            {
+              path,
+              name: file.name,
+              size: file.size,
+              type: file.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+              note: `엑셀 계약서 원본 (${contractTemplate(r.templateId).label})`,
+            },
+            'admin',
+          ),
+        );
+      } catch {
+        kept = false;
+      }
+      setUploaded({ name: file.name, filled: r.filled, fromBooking, label: contractTemplate(r.templateId).label, kept, diffs });
+      toast(`엑셀 계약서에서 ${r.filled}칸을 읽었어요. 확인한 뒤 발행해 주세요.`);
+    } catch (e) {
+      toast(errorMessage(e), 'error');
+    } finally {
+      setReading(false);
+      if (fileInput.current) fileInput.current.value = '';
+    }
+  }
 
   const current = useMemo(() => syncRuleFields(values), [values]);
   const previous = useMemo(() => (latest ? syncRuleFields({ ...contractDefaults(latest.templateId), ...latest.values }) : null), [latest]);
@@ -132,10 +193,49 @@ export function ContractTab({ booking: b }: { booking: Booking }) {
         <section className="card contract-form">
           <div className="row between wrap gap-8">
             <div className="title-sm">계약 내용</div>
-            <button className="btn btn--ghost btn--sm" onClick={refill} disabled={!!cancelled}>
-              <Icon name="refresh" size={16} /> 예약 정보로 다시 채우기
-            </button>
+            <div className="row wrap gap-8">
+              <button className="btn btn--ghost btn--sm" onClick={() => fileInput.current?.click()} disabled={!!cancelled || reading}>
+                <Icon name="plus" size={16} /> {reading ? '읽는 중…' : '작성한 엑셀 올리기'}
+              </button>
+              <button className="btn btn--ghost btn--sm" onClick={refill} disabled={!!cancelled}>
+                <Icon name="refresh" size={16} /> 예약 정보로 다시 채우기
+              </button>
+            </div>
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              hidden
+              onChange={(e) => e.target.files?.[0] && void uploadExcel(e.target.files[0])}
+            />
           </div>
+          {uploaded && !cancelled && (
+            <div className="callout callout--neutral mt-12">
+              <span className="callout__icon">↑</span>
+              <div className="grow">
+                <div className="title-sm">
+                  ‘{uploaded.name}’에서 {uploaded.filled}칸을 읽었어요 · {uploaded.label}
+                </div>
+                <p className="caption">
+                  {uploaded.fromBooking > 0 ? `엑셀에서 비어 있던 ${uploaded.fromBooking}칸은 예약 정보로 채웠어요. ` : ''}아래 칸과 미리보기를 확인한 뒤 발행해 주세요.
+                  {uploaded.kept ? ' 원본 엑셀은 ‘자료’ 탭에 보관했어요.' : ''}
+                </p>
+                {uploaded.diffs.length > 0 && (
+                  <ul className="contract-upload__diffs">
+                    {uploaded.diffs.map((d) => (
+                      <li key={d.label}>
+                        <b>{d.label}</b> — 예약 정보 <span className="text-muted">{d.booking.replace(/\s+/g, ' ')}</span> · 엑셀 <b className="text-ink">{d.excel.replace(/\s+/g, ' ')}</b>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {uploaded.diffs.length > 0 && <p className="caption mt-8">예약 정보와 다른 칸이 있어요. 엑셀이 맞다면 ‘개요’ 탭에서 예약 정보도 고쳐 주세요.</p>}
+              </div>
+              <button className="btn btn--ghost btn--sm" onClick={() => setUploaded(null)} aria-label="안내 닫기">
+                <Icon name="close" size={14} />
+              </button>
+            </div>
+          )}
           {changed.length > 0 && !cancelled && (
             <p className="callout callout--neutral mt-12 body-sm">
               v{latest!.version}와 달라진 칸 {changed.length}개는 노란색으로 표시돼요.
