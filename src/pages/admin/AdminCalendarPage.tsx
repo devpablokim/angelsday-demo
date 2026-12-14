@@ -3,7 +3,7 @@ import { uid } from '@shared/ids';
 import type { CalendarEntry, CalendarStatus, HallId } from '@shared/types';
 import { HALLS, hallName, HOLIDAYS, TIME_SLOTS } from '@shared/venue';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Icon } from '../../components/Icon';
 import { MonthCalendar } from '../../components/MonthCalendar';
 import { EventBadge, PageLoading, Sheet, StatusPill, useToast } from '../../components/ui';
@@ -11,6 +11,7 @@ import { useAdminCalendar, useStore, useToday } from '../../data/hooks';
 import { adminEntries, errorMessage } from './adminUtils';
 import { entryInUnit } from '@shared/units';
 import { UnitTag, useAdminUnit, useUnitBookings } from './unit';
+import { WeekSchedule, weekStartOf } from './WeekSchedule';
 
 type Kind = 'external' | 'blocked' | 'promo';
 
@@ -56,6 +57,17 @@ export function AdminCalendarPage() {
   const [selected, setSelected] = useState(today);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [hall, setHall] = useState<HallId | 'all'>('all');
+  const [params, setParams] = useSearchParams();
+  const view = params.get('view') === 'week' ? 'week' : 'month';
+  const [weekStart, setWeekStart] = useState(() => weekStartOf(today));
+  function setView(v: 'week' | 'month') {
+    const p = new URLSearchParams(params);
+    if (v === 'week') {
+      p.set('view', 'week');
+      setWeekStart(weekStartOf(selected));
+    } else p.delete('view');
+    setParams(p, { replace: true });
+  }
 
   const entries = useMemo(() => {
     const all = [...adminEntries(bookings ?? []), ...manual];
@@ -66,13 +78,13 @@ export function AdminCalendarPage() {
 
   const dayList = entries.filter((e) => e.date === selected).sort((a, z) => (a.time ?? '').localeCompare(z.time ?? ''));
 
-  function newDraft(kind: Kind) {
+  function newDraft(kind: Kind, at?: { date: string; hallId?: HallId }) {
     setDraft({
       kind,
       status: kind === 'promo' ? 'promo' : kind === 'blocked' ? 'blocked' : 'confirmed',
-      date: selected,
+      date: at?.date ?? selected,
       time: kind === 'external' ? TIME_SLOTS[1].time : '',
-      hallId: kind === 'external' ? 'lovely' : '',
+      hallId: kind === 'external' ? (at?.hallId ?? 'lovely') : '',
       title: kind === 'promo' ? '평일 프로모션' : kind === 'blocked' ? '휴무 · 마감' : isCatering ? '출장 일정' : '외부 예약',
       note: '',
       discountRate: 15,
@@ -140,75 +152,102 @@ export function AdminCalendarPage() {
         </div>
       </div>
 
-      {!isCatering && (
-        <div className="chip-row mb-16">
-          <button className="chip chip--sm" aria-pressed={hall === 'all'} onClick={() => setHall('all')}>
-            전체 홀
+      <div className="row gap-12 wrap mb-16">
+        <div className="chip-row" role="group" aria-label="보기">
+          <button className="chip chip--sm" aria-pressed={view === 'month'} onClick={() => setView('month')}>
+            월
           </button>
-          {HALLS.map((h) => (
-            <button key={h.id} className="chip chip--sm" aria-pressed={hall === h.id} onClick={() => setHall(h.id)}>
-              {h.name}
+          <button className="chip chip--sm" aria-pressed={view === 'week'} onClick={() => setView('week')}>
+            주 · 일정표
+          </button>
+        </div>
+        {!isCatering && (
+          <div className="chip-row">
+            <button className="chip chip--sm" aria-pressed={hall === 'all'} onClick={() => setHall('all')}>
+              전체 홀
             </button>
-          ))}
+            {HALLS.map((h) => (
+              <button key={h.id} className="chip chip--sm" aria-pressed={hall === h.id} onClick={() => setHall(h.id)}>
+                {h.name}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {view === 'week' ? (
+        <WeekSchedule
+          start={weekStart}
+          onStart={setWeekStart}
+          today={today}
+          entries={entries}
+          bookings={bookings}
+          isCatering={isCatering}
+          hall={hall}
+          onAdd={(date, hallId) => {
+            setSelected(date);
+            newDraft('external', { date, hallId });
+          }}
+          onEdit={(e) => setDraft(toDraft(e))}
+        />
+      ) : (
+        <div className="admin-cal">
+          <div className="card admin-cal__main">
+            <MonthCalendar year={ym.year} month0={ym.month0} onMonthChange={(year, month0) => setYm({ year, month0 })} entries={entries} today={today} selected={selected} onSelect={setSelected} />
+          </div>
+          <aside className="card admin-cal__side">
+            <div className="card__head">
+              <div>
+                <div className="overline">{selected === today ? 'TODAY' : 'SELECTED'}</div>
+                <div className="title-md">{formatDateShort(selected)}</div>
+                {HOLIDAYS[selected] && <span className="caption text-error">{HOLIDAYS[selected]}</span>}
+              </div>
+              <button className="btn btn--secondary btn--sm" onClick={() => newDraft('external')}>
+                <Icon name="plus" size={14} /> 일정 추가
+              </button>
+            </div>
+            {dayList.length === 0 ? (
+              <p className="caption">등록된 일정이 없어요.</p>
+            ) : (
+              <ul className="day-list">
+                {dayList.map((e) => {
+                  const b = e.bookingId ? bookings.find((x) => x.id === e.bookingId) : undefined;
+                  const body = (
+                    <>
+                      <span className="day-list__time numeral">{e.time ?? '종일'}</span>
+                      <span className="grow stack">
+                        <span className="row gap-8 wrap">
+                          {b && <EventBadge type={b.eventType} short />}
+                          <b className="text-ink">{e.title}</b>
+                        </span>
+                        <span className="caption">
+                          {e.hallId ? hallName(e.hallId) : b ? '출장' : '전관'}
+                          {e.discountRate ? ` · ${e.discountRate}% 할인` : ''}
+                          {e.note ? ` · ${e.note}` : ''}
+                        </span>
+                      </span>
+                      <StatusPill status={e.status} />
+                    </>
+                  );
+                  return (
+                    <li key={e.id}>
+                      {b ? (
+                        <Link to={`/admin/bookings/${b.id}`} className="day-list__item">
+                          {body}
+                        </Link>
+                      ) : (
+                        <button className="day-list__item" onClick={() => setDraft(toDraft(e))}>
+                          {body}
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </aside>
         </div>
       )}
-
-      <div className="admin-cal">
-        <div className="card admin-cal__main">
-          <MonthCalendar year={ym.year} month0={ym.month0} onMonthChange={(year, month0) => setYm({ year, month0 })} entries={entries} today={today} selected={selected} onSelect={setSelected} />
-        </div>
-        <aside className="card admin-cal__side">
-          <div className="card__head">
-            <div>
-              <div className="overline">{selected === today ? 'TODAY' : 'SELECTED'}</div>
-              <div className="title-md">{formatDateShort(selected)}</div>
-              {HOLIDAYS[selected] && <span className="caption text-error">{HOLIDAYS[selected]}</span>}
-            </div>
-            <button className="btn btn--secondary btn--sm" onClick={() => newDraft('external')}>
-              <Icon name="plus" size={14} /> 일정 추가
-            </button>
-          </div>
-          {dayList.length === 0 ? (
-            <p className="caption">등록된 일정이 없어요.</p>
-          ) : (
-            <ul className="day-list">
-              {dayList.map((e) => {
-                const b = e.bookingId ? bookings.find((x) => x.id === e.bookingId) : undefined;
-                const body = (
-                  <>
-                    <span className="day-list__time numeral">{e.time ?? '종일'}</span>
-                    <span className="grow stack">
-                      <span className="row gap-8 wrap">
-                        {b && <EventBadge type={b.eventType} short />}
-                        <b className="text-ink">{e.title}</b>
-                      </span>
-                      <span className="caption">
-                        {e.hallId ? hallName(e.hallId) : b ? '출장' : '전관'}
-                        {e.discountRate ? ` · ${e.discountRate}% 할인` : ''}
-                        {e.note ? ` · ${e.note}` : ''}
-                      </span>
-                    </span>
-                    <StatusPill status={e.status} />
-                  </>
-                );
-                return (
-                  <li key={e.id}>
-                    {b ? (
-                      <Link to={`/admin/bookings/${b.id}`} className="day-list__item">
-                        {body}
-                      </Link>
-                    ) : (
-                      <button className="day-list__item" onClick={() => setDraft(toDraft(e))}>
-                        {body}
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </aside>
-      </div>
 
       <Sheet
         open={!!draft}
