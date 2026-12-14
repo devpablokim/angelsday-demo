@@ -15,6 +15,7 @@ import { LoginPage } from './LoginPage';
 import { PreviewPage } from './PreviewPage';
 import { PricingPage } from './PricingPage';
 import { SettingsPage } from './SettingsPage';
+import { VendorsPage } from './VendorsPage';
 
 function RequireAdmin({ children }: { children: ReactNode }) {
   const admin = useAdmin();
@@ -41,6 +42,7 @@ export default function AdminApp() {
         <Route path="preview" element={<PreviewPage />} />
         <Route path="calendar" element={<AdminCalendarPage />} />
         <Route path="ops" element={<DeptPage />} />
+        <Route path="vendors" element={<VendorsPage />} />
         <Route path="pricing" element={<PricingPage />} />
         <Route path="emails" element={<EmailsPage />} />
         <Route path="settings" element={<SettingsPage />} />

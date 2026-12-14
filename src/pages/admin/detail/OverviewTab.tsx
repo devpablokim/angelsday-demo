@@ -1,6 +1,7 @@
 import { activeCancellation } from '@shared/contract';
 import { formatDateTime, won } from '@shared/dates';
 import { RELATION_OTHER } from '@shared/relations';
+import { vendorsForBooking } from '@shared/vendors';
 import { calendarName, eventConfig } from '@shared/eventTypes';
 import * as ops from '@shared/ops';
 import { calcQuote, expectedRevenue, paidAmount } from '@shared/quote';
@@ -8,10 +9,11 @@ import { computeStep, depositPaid, nextAction, STEPS, subState, type SubState } 
 import type { Booking, HallId, PaymentMethod } from '@shared/types';
 import { HALLS } from '@shared/venue';
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import { Icon } from '../../../components/Icon';
 import { RelationPicker } from '../../../components/RelationPicker';
 import { Counter, Sheet } from '../../../components/ui';
-import { useAdmin, useBookings, useCatalog, useToday } from '../../../data/hooks';
+import { useAdmin, useAdminDoc, useBookings, useCatalog, useToday } from '../../../data/hooks';
 import { useSaveBooking } from '../adminUtils';
 import { CancelContractSheet, RestoreContractSheet } from './ContractCancel';
 
@@ -215,6 +217,8 @@ export function OverviewTab({ booking: b }: { booking: Booking }) {
             )}
           </div>
         </section>
+
+        <VendorCard booking={b} />
       </div>
 
       <section className="card">
@@ -454,5 +458,66 @@ function ChangeLogList({ booking: b }: { booking: Booking }) {
         </button>
       )}
     </div>
+  );
+}
+
+/** 이 행사에 함께하는 협력업체 — 견적 항목으로 자동 연결 + 직접 지정 */
+function VendorCard({ booking: b }: { booking: Booking }) {
+  const doc = useAdminDoc('vendors');
+  const catalog = useCatalog();
+  const save = useSaveBooking();
+  const list = doc?.list ?? [];
+  if (!list.length) return null;
+  const linked = vendorsForBooking(b, list, catalog);
+  const rest = list.filter((v) => !linked.some((x) => x.vendor.id === v.id && x.manual));
+  const setManual = (id: string, on: boolean) => {
+    const ids = new Set(b.vendorIds ?? []);
+    if (on) ids.add(id);
+    else ids.delete(id);
+    const v = list.find((x) => x.id === id);
+    void save(ops.log({ ...b, vendorIds: [...ids] }, 'admin', 'note', `협력업체 ${on ? '지정' : '지정 해제'} — ${v?.name ?? id}`, true), on ? '협력업체를 지정했어요.' : '지정을 해제했어요.');
+  };
+  return (
+    <section className="card">
+      <div className="card__head">
+        <div className="title-md">협력업체</div>
+        <Link className="caption" to="/admin/vendors">
+          업체 관리
+        </Link>
+      </div>
+      {linked.length === 0 ? (
+        <p className="caption">연결된 업체가 없어요. 견적에 업체 항목이 들어가면 자동으로 연결돼요.</p>
+      ) : (
+        <ul className="list">
+          {linked.map(({ vendor: v, auto, manual }) => (
+            <li key={v.id} className="list-item">
+              <div className="list-item__body">
+                <div className="body-sm text-ink">
+                  <b>{v.name}</b> <span className="caption">· {v.field}</span>
+                </div>
+                <div className="list-item__meta">
+                  {auto && <span className="badge badge--outline">견적 항목 자동</span>} {manual && <span className="badge badge--gold">직접 지정</span>} {v.phone}
+                </div>
+              </div>
+              {manual && (
+                <button className="btn btn--ghost btn--sm" onClick={() => setManual(v.id, false)} aria-label={`${v.name} 지정 해제`}>
+                  <Icon name="close" size={14} />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {rest.length > 0 && (
+        <select className="select select--sm mt-12" value="" onChange={(e) => e.target.value && setManual(e.target.value, true)} aria-label="업체 직접 지정">
+          <option value="">+ 업체 직접 지정</option>
+          {rest.map((v) => (
+            <option key={v.id} value={v.id}>
+              {v.name} · {v.field}
+            </option>
+          ))}
+        </select>
+      )}
+    </section>
   );
 }

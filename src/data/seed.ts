@@ -6,7 +6,7 @@ import { backfillEmails } from '@shared/emailRules';
 import { uid } from '@shared/ids';
 import * as ops from '@shared/ops';
 import { calcQuote, draftQuote } from '@shared/quote';
-import type { Booking, CalendarEntry, Requirements } from '@shared/types';
+import type { Booking, CalendarEntry, Requirements, Vendor } from '@shared/types';
 import { img } from '../content/photos';
 
 const MANAGER = { name: '김지은 플래너', phone: '010-7113-4005' };
@@ -99,7 +99,15 @@ function checkFirst(b: Booking, n: number, t: Date): Booking {
   return x;
 }
 
-export function buildSeed(now: Date = new Date()): { bookings: Booking[]; calendar: CalendarEntry[] } {
+/** 데모 협력업체 (예시 — 실제 업체 아님) */
+const DEMO_VENDORS: Vendor[] = [
+  { id: 'vd_flower', name: '하늘꽃 플라워 (예시)', field: '꽃장식', contact: '김하늘 실장', phone: '010-1111-2222', email: 'flower@example.com', catalogKeys: ['wed_flower_standard', 'wed_flower_premium', 'wed_flower_signature', 'bd_flower_basic', 'bd_flower_premium'] },
+  { id: 'vd_snap', name: '스튜디오 온 (예시)', field: '스냅 · 영상', contact: '박온 작가', phone: '010-3333-4444', email: 'snap@example.com', catalogKeys: ['photo_wed_basic', 'photo_wed_premium', 'photo_wed_video', 'photo_dol', 'photo_dol_video', 'photo_event', 'photo_family'] },
+  { id: 'vd_mc', name: 'MC 정다운 (예시)', field: '사회 · 축가 · 주례', phone: '010-5555-6666', catalogKeys: ['mc', 'mc_dol', 'singer'] },
+  { id: 'vd_tteok', name: '김포 떡공방 (예시)', field: '떡 · 답례품', phone: '031-000-0000', email: 'tteok@example.com', catalogKeys: ['gift_ricecake', 'gift_cookie'] },
+];
+
+export function buildSeed(now: Date = new Date()): { bookings: Booking[]; calendar: CalendarEntry[]; vendors: Vendor[] } {
   const T = todayKST(now);
   const base = typeof location !== 'undefined' ? location.origin + import.meta.env.BASE_URL.replace(/\/$/, '') : 'https://angelsday.example';
   const list: Booking[] = [];
@@ -330,5 +338,5 @@ export function buildSeed(now: Date = new Date()): { bookings: Booking[]; calend
   for (const e of ext) calendar.push({ id: uid('cal'), date: nextDow(addDays(T, e.off), e.dow), time: e.time, hallId: e.hallId, title: e.title, status: e.status, note: '전화 예약 (관리자 등록)' });
   calendar.push({ id: uid('cal'), date: nextDow(addDays(T, 70), 1), status: 'blocked', title: '정기 휴무 · 시설 점검', note: '전관 휴무' });
 
-  return { bookings, calendar };
+  return { bookings, calendar, vendors: DEMO_VENDORS.map((v) => ({ ...v })) };
 }

@@ -11,7 +11,7 @@ import type { AdminDocs, Booking, CalendarEntry, Catalog } from '@shared/types';
 import { buildSeed } from './seed';
 import { customerUrl, ENV, type AdminUser, type DataStore } from './store';
 
-const KEY = 'angelsday.demo.v7';
+const KEY = 'angelsday.demo.v8';
 const FILES_KEY = 'angelsday.demo.files';
 const ADMIN_KEY = 'angelsday.demo.admin';
 
@@ -56,7 +56,7 @@ export function createDemoStore(): DataStore {
 
   function fresh(): DemoState {
     const seed = buildSeed();
-    return { bookings: seed.bookings, calendar: seed.calendar, catalog: clone(DEFAULT_CATALOG), emailRules: enabledMap(), seededAt: new Date().toISOString() };
+    return { bookings: seed.bookings, calendar: seed.calendar, catalog: clone(DEFAULT_CATALOG), emailRules: enabledMap(), adminDocs: { vendors: { list: seed.vendors } }, seededAt: new Date().toISOString() };
   }
 
   function load(): DemoState {
